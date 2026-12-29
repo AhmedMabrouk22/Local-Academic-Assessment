@@ -2,8 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
+import { spawn } from 'node:child_process';
 import express from 'express';
 import { initDb } from '../src/server/db/index.js';
 import {
@@ -16,6 +18,7 @@ import {
   findValidSession
 } from '../src/server/services/auth.js';
 import { createRequireTaAuth, parseCookies } from '../src/server/middleware/auth.js';
+import { createApp } from '../src/server/app.js';
 
 const GUARD_401_BODY = { error: 'غير مصرّح بالوصول. يرجى تسجيل الدخول.' };
 const TEST_PASSWORD = 'auth-unit-test-password-123';
@@ -260,4 +263,340 @@ test('createRequireTaAuth guards all HTTP methods, attaches session, and forward
   });
   assert.equal(dbErrorRes.status, 500);
   assert.deepEqual(await dbErrorRes.json(), { error: 'handled-by-error-middleware' });
+});
+
+const ROUTE_TEST_PASSWORD = 'route-test-password-123';
+const routePasswordVerifier = createPasswordVerifier(ROUTE_TEST_PASSWORD);
+
+function createDistFixture(baseDir) {
+  const distDir = path.join(baseDir, 'dist');
+  fs.mkdirSync(distDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(distDir, 'index.html'),
+    '<!doctype html><html lang="ar" dir="rtl"><body><div id="root"></div></body></html>'
+  );
+  return distDir;
+}
+
+function startFullApp(t, db, distDir) {
+  return startServer(t, createApp({ db, distDir, passwordVerifier: routePasswordVerifier }));
+}
+
+async function postLogin(baseUrl, password) {
+  return fetch(`${baseUrl}/api/ta/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password })
+  });
+}
+
+test('full app login, guarded session, and logout set/clear cookies and revoke server-side', async (t) => {
+  const tempDir = createTempDir(t);
+  const db = initDb(path.join(tempDir, 'full.db'));
+  t.after(() => db.close());
+  const baseUrl = await startFullApp(t, db, createDistFixture(tempDir));
+
+  // Health contract unchanged with auth configured.
+  const healthRes = await fetch(`${baseUrl}/api/health`);
+  assert.equal(healthRes.status, 200);
+  assert.deepEqual(await healthRes.json(), { status: 'ok', db: 'ok' });
+
+  const loginRes = await postLogin(baseUrl, ROUTE_TEST_PASSWORD);
+  assert.equal(loginRes.status, 200);
+  assert.deepEqual(await loginRes.json(), { authenticated: true });
+
+  const setCookie = loginRes.headers.get('set-cookie') ?? '';
+  assert.ok(setCookie.startsWith('ta_session='), `Unexpected Set-Cookie: ${setCookie}`);
+  assert.match(setCookie, /HttpOnly/i);
+  assert.match(setCookie, /SameSite=Lax/i);
+  assert.match(setCookie, /Path=\//);
+  assert.match(setCookie, /Max-Age=43200/);
+  assert.equal(/secure/i.test(setCookie), false);
+
+  const cookiePair = setCookie.split(';')[0];
+  const rawToken = cookiePair.slice('ta_session='.length);
+  assert.equal(db.prepare('SELECT COUNT(*) AS count FROM ta_sessions').get().count, 1);
+  assert.equal(
+    db.prepare('SELECT token_hash FROM ta_sessions').get().token_hash,
+    sha256Hex(rawToken)
+  );
+
+  const sessionRes = await fetch(`${baseUrl}/api/ta/session`, {
+    headers: { Cookie: cookiePair }
+  });
+  assert.equal(sessionRes.status, 200);
+  assert.deepEqual(await sessionRes.json(), { authenticated: true });
+
+  // Logout with no request body revokes that session in SQLite and expires the cookie.
+  const logoutRes = await fetch(`${baseUrl}/api/ta/logout`, {
+    method: 'POST',
+    headers: { Cookie: cookiePair }
+  });
+  assert.equal(logoutRes.status, 200);
+  assert.deepEqual(await logoutRes.json(), { authenticated: false });
+  const clearCookie = logoutRes.headers.get('set-cookie') ?? '';
+  assert.ok(clearCookie.startsWith('ta_session=;'), `Unexpected clear cookie: ${clearCookie}`);
+  assert.match(clearCookie, /Expires=Thu, 01 Jan 1970/);
+  assert.match(clearCookie, /HttpOnly/i);
+  assert.match(clearCookie, /SameSite=Lax/i);
+  assert.match(clearCookie, /Path=\//);
+  assert.equal(db.prepare('SELECT COUNT(*) AS count FROM ta_sessions').get().count, 0);
+
+  const replayRes = await fetch(`${baseUrl}/api/ta/session`, {
+    headers: { Cookie: cookiePair }
+  });
+  assert.equal(replayRes.status, 401);
+  assert.deepEqual(await replayRes.json(), GUARD_401_BODY);
+});
+
+test('full app rejects bad credentials, guards /api/ta namespace, and returns Arabic errors', async (t) => {
+  const tempDir = createTempDir(t);
+  const db = initDb(path.join(tempDir, 'errors.db'));
+  t.after(() => db.close());
+  const distDir = createDistFixture(tempDir);
+  const baseUrl = await startFullApp(t, db, distDir);
+
+  for (const badBody of [
+    { password: 'wrong-password-xyz' },
+    { password: '' },
+    {},
+    { password: 12345678 },
+    { password: null },
+    { password: [ROUTE_TEST_PASSWORD] }
+  ]) {
+    const res = await fetch(`${baseUrl}/api/ta/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(badBody)
+    });
+    assert.equal(res.status, 401);
+    assert.deepEqual(await res.json(), { error: 'كلمة المرور غير صحيحة.' });
+    assert.equal(res.headers.get('set-cookie'), null);
+  }
+  assert.equal(db.prepare('SELECT COUNT(*) AS count FROM ta_sessions').get().count, 0);
+
+  // Malformed JSON returns 400 Arabic JSON.
+  const badJsonRes = await fetch(`${baseUrl}/api/ta/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: '{invalid'
+  });
+  assert.equal(badJsonRes.status, 400);
+  assert.match(badJsonRes.headers.get('content-type') ?? '', /application\/json/);
+  assert.deepEqual(await badJsonRes.json(), { error: 'جسم الطلب ليس بصيغة JSON صالحة.' });
+
+  // Guarded namespace rejects unauthenticated requests (including unknown future TA paths).
+  for (const urlPath of ['/api/ta/session', '/api/ta/courses', '/api/ta/nonexistent']) {
+    const res = await fetch(`${baseUrl}${urlPath}`);
+    assert.equal(res.status, 401);
+    assert.match(res.headers.get('content-type') ?? '', /application\/json/);
+    assert.deepEqual(await res.json(), GUARD_401_BODY);
+  }
+
+  // Non-TA API paths are never blocked by the TA guard (404 from /api handler, not 401).
+  for (const urlPath of ['/api/attendance', '/api/unknown']) {
+    const res = await fetch(`${baseUrl}${urlPath}`);
+    assert.equal(res.status, 404);
+    assert.match(res.headers.get('content-type') ?? '', /application\/json/);
+    assert.deepEqual(await res.json(), { error: 'المسار المطلوب غير موجود.' });
+  }
+
+  // Authenticated unknown /api/ta path falls through guard to Arabic 404 JSON.
+  const loginRes = await postLogin(baseUrl, ROUTE_TEST_PASSWORD);
+  const cookiePair = loginRes.headers.get('set-cookie').split(';')[0];
+  const authedMissingRes = await fetch(`${baseUrl}/api/ta/nope`, {
+    headers: { Cookie: cookiePair }
+  });
+  assert.equal(authedMissingRes.status, 404);
+  assert.deepEqual(await authedMissingRes.json(), { error: 'المسار المطلوب غير موجود.' });
+
+  // Idempotent logout without a cookie and with an invalid cookie both return 200 and clear cookie.
+  for (const cookieHeader of [undefined, 'ta_session=invalid']) {
+    const res = await fetch(`${baseUrl}/api/ta/logout`, {
+      method: 'POST',
+      headers: cookieHeader ? { Cookie: cookieHeader } : {}
+    });
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { authenticated: false });
+    assert.match(res.headers.get('set-cookie') ?? '', /^ta_session=;/);
+  }
+
+  // SPA HTML fallback works for /, /ta, and /ta/login; unknown /api never serves HTML.
+  for (const pagePath of ['/', '/ta', '/ta/login']) {
+    const res = await fetch(`${baseUrl}${pagePath}`);
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get('content-type') ?? '', /text\/html/);
+    assert.match(await res.text(), /id="root"/);
+  }
+
+  // Missing client build returns Arabic 404 JSON.
+  const tempDir2 = fs.mkdtempSync(path.join(os.tmpdir(), 'laa-auth-nobuild-'));
+  t.after(() => fs.rmSync(tempDir2, { recursive: true, force: true }));
+  const missingBuildBaseUrl = await startServer(
+    t,
+    createApp({
+      db,
+      distDir: path.join(tempDir2, 'no-dist'),
+      passwordVerifier: routePasswordVerifier
+    })
+  );
+  const missingBuildRes = await fetch(`${missingBuildBaseUrl}/`);
+  assert.equal(missingBuildRes.status, 404);
+  assert.deepEqual(await missingBuildRes.json(), {
+    error: 'ملفات الواجهة غير موجودة. يرجى تشغيل npm run build.'
+  });
+});
+
+const SERVER_ENTRY = path.resolve('src/server/index.js');
+
+function cleanChildEnv(overrides = {}) {
+  const env = { ...process.env, ...overrides };
+  delete env.TA_PASSWORD;
+  return env;
+}
+
+function withTimeout(promise, ms, message) {
+  let timer;
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error(message)), ms);
+    })
+  ]).finally(() => clearTimeout(timer));
+}
+
+async function getFreePort() {
+  const srv = net.createServer();
+  await new Promise((resolve, reject) => {
+    srv.once('error', reject);
+    srv.listen(0, '127.0.0.1', resolve);
+  });
+  const { port } = srv.address();
+  await new Promise((resolve) => srv.close(resolve));
+  return port;
+}
+
+function waitForExit(child) {
+  if (child.exitCode !== null || child.signalCode !== null) {
+    return Promise.resolve({ code: child.exitCode, signal: child.signalCode });
+  }
+  return new Promise((resolve) => {
+    child.once('exit', (code, signal) => resolve({ code, signal }));
+  });
+}
+
+test('src/server/index.js fails fast without TA_PASSWORD or .env', async (t) => {
+  const tempDir = createTempDir(t);
+  const port = await getFreePort();
+  const child = spawn(process.execPath, [SERVER_ENTRY], {
+    cwd: tempDir,
+    env: cleanChildEnv({
+      HOST: '127.0.0.1',
+      PORT: String(port),
+      DB_PATH: path.join(tempDir, 'missing-pass.db')
+    }),
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  let stdout = '';
+  let stderr = '';
+  child.stdout.on('data', (chunk) => { stdout += chunk.toString(); });
+  child.stderr.on('data', (chunk) => { stderr += chunk.toString(); });
+  t.after(async () => {
+    if (child.exitCode === null && child.signalCode === null) {
+      child.kill('SIGKILL');
+      await waitForExit(child);
+    }
+  });
+
+  const result = await withTimeout(
+    waitForExit(child),
+    10_000,
+    'Timed out waiting for missing-password exit.'
+  );
+
+  assert.equal(result.code, 1, `Expected exit 1, got ${JSON.stringify({ result, stdout, stderr })}`);
+  assert.match(stderr, /Invalid TA_PASSWORD: must be a non-blank string of at least 8 characters\./);
+  assert.ok(!stdout.includes('Server listening on'), 'Server must not listen when TA_PASSWORD is missing');
+});
+
+test('src/server/index.js loads .env from cwd, authenticates with it, and shuts down cleanly', async (t) => {
+  const tempDir = createTempDir(t);
+  const envFilePassword = 'env-file-secret-password-987';
+  fs.writeFileSync(path.join(tempDir, '.env'), `TA_PASSWORD=${envFilePassword}\n`, { mode: 0o600 });
+  const port = await getFreePort();
+
+  const child = spawn(process.execPath, [SERVER_ENTRY], {
+    cwd: tempDir,
+    env: cleanChildEnv({
+      HOST: '127.0.0.1',
+      PORT: String(port),
+      DB_PATH: path.join(tempDir, 'env-loaded.db')
+    }),
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  let stdout = '';
+  let stderr = '';
+  child.stdout.on('data', (chunk) => { stdout += chunk.toString(); });
+  child.stderr.on('data', (chunk) => { stderr += chunk.toString(); });
+
+  const baseUrl = `http://127.0.0.1:${port}`;
+  t.after(async () => {
+    if (child.exitCode === null && child.signalCode === null) {
+      child.kill('SIGKILL');
+      await waitForExit(child);
+    }
+  });
+
+  // Poll health until ready (or fail if child exits early).
+  const deadline = Date.now() + 10_000;
+  let ready = false;
+  while (Date.now() < deadline) {
+    if (child.exitCode !== null || child.signalCode !== null) {
+      throw new Error(`Server exited before ready: code=${child.exitCode} stderr=${stderr} stdout=${stdout}`);
+    }
+    try {
+      const res = await fetch(`${baseUrl}/api/health`);
+      if (res.ok) {
+        ready = true;
+        break;
+      }
+    } catch {
+      // Not listening yet; retry shortly.
+    }
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  assert.equal(ready, true, `Server did not become ready: stderr=${stderr} stdout=${stdout}`);
+
+  const wrongRes = await fetch(`${baseUrl}/api/ta/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password: 'wrong-password-000' })
+  });
+  assert.equal(wrongRes.status, 401);
+
+  const loginRes = await fetch(`${baseUrl}/api/ta/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password: envFilePassword })
+  });
+  assert.equal(loginRes.status, 200);
+  assert.deepEqual(await loginRes.json(), { authenticated: true });
+  const cookiePair = (loginRes.headers.get('set-cookie') ?? '').split(';')[0];
+  assert.ok(cookiePair.startsWith('ta_session='));
+
+  const sessionRes = await fetch(`${baseUrl}/api/ta/session`, {
+    headers: { Cookie: cookiePair }
+  });
+  assert.equal(sessionRes.status, 200);
+
+  // Logs must never contain the plaintext password.
+  assert.ok(!stdout.includes(envFilePassword) && !stderr.includes(envFilePassword));
+
+  child.kill('SIGTERM');
+  const exitResult = await withTimeout(
+    waitForExit(child),
+    8_000,
+    'Graceful shutdown timed out.'
+  );
+  assert.deepEqual(exitResult, { code: 0, signal: null });
 });

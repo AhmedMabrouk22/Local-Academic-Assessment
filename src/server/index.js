@@ -1,8 +1,10 @@
+import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import { loadConfig } from './config.js';
 import { initDb } from './db/index.js';
 import { createApp } from './app.js';
+import { createPasswordVerifier } from './services/auth.js';
 
 function getLanUrls(host, port) {
   const urls = [];
@@ -33,9 +35,14 @@ function closeDbSafely(db) {
 }
 
 function main() {
+  if (fs.existsSync('.env')) {
+    process.loadEnvFile('.env');
+  }
+
   const config = loadConfig();
   const db = initDb(config.dbPath);
-  const app = createApp({ db, distDir: config.distDir });
+  const passwordVerifier = createPasswordVerifier(config.taPassword);
+  const app = createApp({ db, distDir: config.distDir, passwordVerifier });
 
   const server = http.createServer(app);
 

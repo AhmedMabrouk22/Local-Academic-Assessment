@@ -7,6 +7,9 @@ import { DatabaseSync } from 'node:sqlite';
 import { loadConfig } from '../src/server/config.js';
 import { initDb } from '../src/server/db/index.js';
 import { createApp } from '../src/server/app.js';
+import { createPasswordVerifier } from '../src/server/services/auth.js';
+
+const scaffoldPasswordVerifier = createPasswordVerifier('scaffold-test-password');
 
 function createTempDir(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'laa-scaffold-'));
@@ -28,7 +31,7 @@ function createDistFixture(baseDir) {
 }
 
 async function startTestServer(t, { db, distDir }) {
-  const app = createApp({ db, distDir });
+  const app = createApp({ db, distDir, passwordVerifier: scaffoldPasswordVerifier });
   const server = await new Promise((resolve) => {
     const s = app.listen(0, '127.0.0.1', () => resolve(s));
   });
@@ -189,7 +192,7 @@ test('app serves health JSON, static assets, SPA HTML, and 404/400 JSON errors',
   const missingApiRes = await fetch(`${baseUrl}/api/unknown`);
   assert.equal(missingApiRes.status, 404);
   assert.match(missingApiRes.headers.get('content-type') ?? '', /application\/json/);
-  assert.deepEqual(await missingApiRes.json(), { error: 'API endpoint not found.' });
+  assert.deepEqual(await missingApiRes.json(), { error: 'المسار المطلوب غير موجود.' });
 
   const badJsonRes = await fetch(`${baseUrl}/api/unknown`, {
     method: 'POST',
@@ -197,7 +200,7 @@ test('app serves health JSON, static assets, SPA HTML, and 404/400 JSON errors',
     body: '{invalid'
   });
   assert.equal(badJsonRes.status, 400);
-  assert.deepEqual(await badJsonRes.json(), { error: 'Invalid JSON request body.' });
+  assert.deepEqual(await badJsonRes.json(), { error: 'جسم الطلب ليس بصيغة JSON صالحة.' });
 
   const assetRes = await fetch(`${baseUrl}/assets/app.js`);
   assert.equal(assetRes.status, 200);
@@ -216,6 +219,24 @@ test('app serves health JSON, static assets, SPA HTML, and 404/400 JSON errors',
   assert.equal(spaRes.status, 200);
   assert.match(spaRes.headers.get('content-type') ?? '', /text\/html/);
   assert.match(await spaRes.text(), /Local Academic Assessment/);
+
+  const taShellRes = await fetch(`${baseUrl}/ta`);
+  assert.equal(taShellRes.status, 200);
+  assert.match(taShellRes.headers.get('content-type') ?? '', /text\/html/);
+  assert.match(await taShellRes.text(), /Local Academic Assessment/);
+});
+
+test('createApp fails closed when passwordVerifier is missing or invalid', (t) => {
+  const tempDir = createTempDir(t);
+  const db = initDb(path.join(tempDir, 'app.db'));
+  t.after(() => db.close());
+
+  for (const invalidVerifier of [undefined, null, {}, { verify: 'not-a-function' }]) {
+    assert.throws(
+      () => createApp({ db, distDir: tempDir, passwordVerifier: invalidVerifier }),
+      /createApp requires a passwordVerifier with a verify method\./
+    );
+  }
 });
 
 test('app returns 503 JSON on DB error and 404 JSON when client build is missing', async (t) => {
@@ -227,7 +248,7 @@ test('app returns 503 JSON on DB error and 404 JSON when client build is missing
   const missingBuildRes = await fetch(`${baseUrl}/`);
   assert.equal(missingBuildRes.status, 404);
   assert.deepEqual(await missingBuildRes.json(), {
-    error: 'Client build not found. Run npm run build.'
+    error: 'ملفات الواجهة غير موجودة. يرجى تشغيل npm run build.'
   });
 
   db.close();

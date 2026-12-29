@@ -2,13 +2,18 @@ import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
 import { checkDbHealth } from './db/index.js';
+import { createRequireTaAuth } from './middleware/auth.js';
+import { createTaProtectedRouter, createTaPublicAuthRouter } from './routes/auth.js';
 
-export function createApp({ db, distDir }) {
+export function createApp({ db, distDir, passwordVerifier }) {
   if (!db) {
     throw new Error('createApp requires an initialized db instance.');
   }
   if (typeof distDir !== 'string' || !distDir.trim()) {
     throw new Error('createApp requires a non-empty distDir path.');
+  }
+  if (!passwordVerifier || typeof passwordVerifier.verify !== 'function') {
+    throw new Error('createApp requires a passwordVerifier with a verify method.');
   }
 
   const resolvedDistDir = path.resolve(distDir.trim());
@@ -28,8 +33,17 @@ export function createApp({ db, distDir }) {
     }
   });
 
+  const requireTaAuth = createRequireTaAuth({ db });
+
+  app.use('/api/ta', createTaPublicAuthRouter({ db, passwordVerifier }));
+
+  // Guard boundary: all TA management routers in Stories 03-07 must mount after this
+  // line under /api/ta. Student-facing endpoints must mount outside /api/ta.
+  app.use('/api/ta', requireTaAuth);
+  app.use('/api/ta', createTaProtectedRouter());
+
   app.use('/api', (_req, res) => {
-    res.status(404).json({ error: 'API endpoint not found.' });
+    res.status(404).json({ error: 'المسار المطلوب غير موجود.' });
   });
 
   app.use(express.static(resolvedDistDir));
@@ -43,7 +57,7 @@ export function createApp({ db, distDir }) {
       return res.status(404).type('text/plain').send('Not found');
     }
     if (!fs.existsSync(indexHtmlPath)) {
-      return res.status(404).json({ error: 'Client build not found. Run npm run build.' });
+      return res.status(404).json({ error: 'ملفات الواجهة غير موجودة. يرجى تشغيل npm run build.' });
     }
     return res.sendFile(indexHtmlPath);
   });
@@ -53,14 +67,14 @@ export function createApp({ db, distDir }) {
       return next(err);
     }
     if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
-      return res.status(400).json({ error: 'Invalid JSON request body.' });
+      return res.status(400).json({ error: 'جسم الطلب ليس بصيغة JSON صالحة.' });
     }
     const status = Number.isInteger(err.status) ? err.status : 500;
     const hideMessage = status >= 500 || err.expose === false;
     const message = hideMessage
       ? status >= 500
-        ? 'Internal server error.'
-        : 'Request failed.'
+        ? 'حدث خطأ داخلي في الخادم.'
+        : 'تعذّر تنفيذ الطلب.'
       : err.message;
     if (status >= 500) {
       console.error('Unhandled server error:', err);
