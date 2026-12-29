@@ -408,16 +408,124 @@ export function importQuizQuestionsCsv(db, quizIdParam, body) {
   });
 }
 
-export function exportAttendanceCsv(db, sessionId, res) {
-  void db;
-  void sessionId;
-  void res;
-  throw badRequest('لم يتم تنفيذ تصدير الحضور بعد.');
+function parsePositiveIntId(raw, message) {
+  if (typeof raw !== 'string' || !/^[1-9]\d*$/.test(raw)) {
+    throw badRequest(message);
+  }
+  const value = Number(raw);
+  if (!Number.isSafeInteger(value)) {
+    throw badRequest(message);
+  }
+  return value;
 }
 
-export function exportQuizGradesCsv(db, sessionId, res) {
-  void db;
-  void sessionId;
-  void res;
-  throw badRequest('لم يتم تنفيذ تصدير الدرجات بعد.');
+function safeFilenamePart(value, fallback) {
+  const cleaned = String(value ?? '').replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '');
+  return cleaned || fallback;
+}
+
+export function exportAttendanceCsv(db, sessionIdParam, res) {
+  const sessionId = parsePositiveIntId(sessionIdParam, 'معرّف جلسة الحضور غير صالح.');
+  const session = db.prepare(`
+    SELECT s.id, s.code, s.status,
+           c.code AS course_code, c.name AS course_name,
+           g.code AS group_code, g.name AS group_name
+    FROM attendance_sessions s
+    JOIN courses c ON c.id = s.course_id
+    JOIN groups g ON g.id = s.group_id AND g.course_id = s.course_id
+    WHERE s.id = ?
+  `).get(sessionId);
+  if (!session) {
+    throw notFound('جلسة الحضور غير موجودة.');
+  }
+
+  const rows = db.prepare(`
+    SELECT
+      st.student_id,
+      st.name AS student_name,
+      st.email AS student_email,
+      ag.code AS assigned_group_code,
+      ag.name AS assigned_group_name,
+      ac.is_cross_group,
+      ac.checked_in_at,
+      ac.client_ip
+    FROM attendance_checkins ac
+    JOIN students st ON st.student_id = ac.student_id
+    JOIN groups ag ON ag.id = ac.assigned_group_id AND ag.course_id = ac.course_id
+    WHERE ac.session_id = ?
+    ORDER BY ac.checked_in_at ASC, ac.id ASC
+  `).all(sessionId);
+
+  const data = [ATTENDANCE_EXPORT_HEADERS];
+  for (const row of rows) {
+    data.push([
+      formulaSafeValue(session.code),
+      formulaSafeValue(session.course_code),
+      formulaSafeValue(session.course_name),
+      formulaSafeValue(session.group_code),
+      formulaSafeValue(session.group_name),
+      formulaSafeValue(row.student_id),
+      formulaSafeValue(row.student_name),
+      formulaSafeValue(row.student_email),
+      formulaSafeValue(row.assigned_group_code),
+      formulaSafeValue(row.assigned_group_name),
+      row.is_cross_group ? 'true' : 'false',
+      formulaSafeValue(row.checked_in_at),
+      formulaSafeValue(row.client_ip)
+    ]);
+  }
+
+  return csvResponse(res, `attendance-session-${safeFilenamePart(session.code, String(session.id))}.csv`, data);
+}
+
+export function exportQuizGradesCsv(db, sessionIdParam, res) {
+  const sessionId = parsePositiveIntId(sessionIdParam, 'معرّف جلسة الاختبار غير صالح.');
+  const session = db.prepare(`
+    SELECT qs.id, qs.code, qs.status,
+           q.title AS quiz_title,
+           c.code AS course_code, c.name AS course_name
+    FROM quiz_sessions qs
+    JOIN quizzes q ON q.id = qs.quiz_id
+    JOIN courses c ON c.id = qs.course_id
+    WHERE qs.id = ?
+  `).get(sessionId);
+  if (!session) {
+    throw notFound('جلسة الاختبار غير موجودة.');
+  }
+
+  const rows = db.prepare(`
+    SELECT
+      st.student_id,
+      st.name AS student_name,
+      st.email AS student_email,
+      qa.status,
+      qa.score_earned,
+      qa.score_total,
+      qa.submitted_at,
+      qa.deadline_at
+    FROM quiz_attempts qa
+    JOIN students st ON st.student_id = qa.student_id
+    WHERE qa.session_id = ?
+    ORDER BY qa.started_at ASC, qa.id ASC
+  `).all(sessionId);
+
+  const data = [QUIZ_GRADES_EXPORT_HEADERS];
+  for (const row of rows) {
+    data.push([
+      formulaSafeValue(session.code),
+      formulaSafeValue(session.quiz_title),
+      formulaSafeValue(session.course_code),
+      formulaSafeValue(session.course_name),
+      formulaSafeValue(row.student_id),
+      formulaSafeValue(row.student_name),
+      formulaSafeValue(row.student_email),
+      formulaSafeValue(row.status),
+      row.score_earned === null || row.score_earned === undefined ? '' : String(row.score_earned),
+      row.score_total === null || row.score_total === undefined ? '' : String(row.score_total),
+      formulaSafeValue(row.submitted_at ?? ''),
+      formulaSafeValue(row.deadline_at ?? '')
+    ]);
+  }
+
+  return csvResponse(res, `quiz-grades-session-${safeFilenamePart(session.code, String(session.id))}.csv`, data);
 }
