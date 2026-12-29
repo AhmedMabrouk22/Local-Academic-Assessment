@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import HealthStatus from '../components/HealthStatus.jsx';
+import AttendanceSection from '../components/AttendanceSection.jsx';
 import CoursesSection from '../components/CoursesSection.jsx';
 import EnrollmentsSection from '../components/EnrollmentsSection.jsx';
 import StudentsSection from '../components/StudentsSection.jsx';
@@ -151,11 +152,20 @@ export default function TaDashboardPage({ navigate }) {
               >
                 تسجيل الطلاب في المجموعات
               </button>
+              <button
+                type="button"
+                className={tab === 'attendance' ? 'tab tab-active' : 'tab'}
+                aria-current={tab === 'attendance' ? 'page' : undefined}
+                onClick={() => setTab('attendance')}
+              >
+                الحضور
+              </button>
             </nav>
             <div className="spaced">
               {tab === 'courses' ? <CoursesSection apiFetch={apiFetch} /> : null}
               {tab === 'students' ? <StudentsSection apiFetch={apiFetch} /> : null}
               {tab === 'enrollments' ? <EnrollmentsSection apiFetch={apiFetch} /> : null}
+              {tab === 'attendance' ? <AttendanceSection apiFetch={apiFetch} /> : null}
             </div>
           </>
         ) : null}

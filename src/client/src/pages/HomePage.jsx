@@ -1,7 +1,7 @@
 import HealthStatus from '../components/HealthStatus.jsx';
 
 export default function HomePage({ navigate }) {
-  function handleLoginClick(event) {
+  function handleNav(event, to) {
     if (
       event.defaultPrevented ||
       event.button !== 0 ||
@@ -13,7 +13,7 @@ export default function HomePage({ navigate }) {
       return;
     }
     event.preventDefault();
-    navigate('/ta/login');
+    navigate(to);
   }
 
   return (
@@ -23,7 +23,10 @@ export default function HomePage({ navigate }) {
         <p className="subtitle">خادم الحضور والاختبارات عبر الشبكة المحلية بدون إنترنت</p>
         <HealthStatus />
         <div className="actions">
-          <a href="/ta/login" className="button button-primary" onClick={handleLoginClick}>
+          <a href="/attendance" className="button button-primary" onClick={(event) => handleNav(event, '/attendance')}>
+            تسجيل الحضور
+          </a>
+          <a href="/ta/login" className="button button-secondary" onClick={(event) => handleNav(event, '/ta/login')}>
             دخول المدرس
           </a>
         </div>

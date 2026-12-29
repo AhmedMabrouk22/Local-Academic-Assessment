@@ -45,6 +45,44 @@ const MIGRATIONS = [
         FOREIGN KEY (group_id, course_id) REFERENCES groups(id, course_id) ON UPDATE CASCADE ON DELETE RESTRICT
       );
     `
+  },
+  {
+    name: '004_attendance_sessions',
+    sql: `
+      CREATE TABLE IF NOT EXISTS attendance_sessions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        course_id INTEGER NOT NULL REFERENCES courses(id) ON UPDATE CASCADE ON DELETE RESTRICT,
+        group_id INTEGER NOT NULL,
+        code TEXT NOT NULL,
+        allow_cross_group INTEGER NOT NULL DEFAULT 0 CHECK (allow_cross_group IN (0, 1)),
+        require_client_ip INTEGER NOT NULL DEFAULT 1 CHECK (require_client_ip IN (0, 1)),
+        status TEXT NOT NULL CHECK (status IN ('open', 'closed')),
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        closed_at TEXT,
+        FOREIGN KEY (group_id, course_id) REFERENCES groups(id, course_id) ON UPDATE CASCADE ON DELETE RESTRICT,
+        UNIQUE (id, course_id)
+      );
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_attendance_sessions_open_code
+        ON attendance_sessions (code)
+        WHERE status = 'open';
+      CREATE TABLE IF NOT EXISTS attendance_checkins (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        session_id INTEGER NOT NULL,
+        course_id INTEGER NOT NULL,
+        student_id TEXT NOT NULL REFERENCES students(student_id) ON UPDATE CASCADE ON DELETE RESTRICT,
+        assigned_group_id INTEGER NOT NULL,
+        is_cross_group INTEGER NOT NULL CHECK (is_cross_group IN (0, 1)),
+        device_token_hash TEXT NOT NULL,
+        client_ip TEXT NOT NULL,
+        checked_in_at TEXT NOT NULL DEFAULT (datetime('now')),
+        UNIQUE (session_id, student_id),
+        UNIQUE (session_id, device_token_hash),
+        FOREIGN KEY (session_id, course_id) REFERENCES attendance_sessions(id, course_id) ON UPDATE CASCADE ON DELETE RESTRICT,
+        FOREIGN KEY (assigned_group_id, course_id) REFERENCES groups(id, course_id) ON UPDATE CASCADE ON DELETE RESTRICT
+      );
+      CREATE INDEX IF NOT EXISTS idx_attendance_checkins_session
+        ON attendance_checkins (session_id, checked_in_at);
+    `
   }
 ];
 

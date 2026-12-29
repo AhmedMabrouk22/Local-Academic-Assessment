@@ -433,7 +433,7 @@ test('migration 003 upgrades a Story 02 database with a live session atomically 
   const migrations = db.prepare('SELECT name FROM schema_migrations ORDER BY id').all();
   assert.deepEqual(
     migrations.map((row) => row.name),
-    ['001_schema_migrations', '002_ta_sessions', '003_courses_groups_students']
+    ['001_schema_migrations', '002_ta_sessions', '003_courses_groups_students', '004_attendance_sessions']
   );
   assert.equal(db.prepare('SELECT COUNT(*) AS count FROM ta_sessions').get().count, 1);
   assert.equal(
@@ -459,7 +459,7 @@ test('migration 003 upgrades a Story 02 database with a live session atomically 
   try {
     assert.deepEqual(
       reopened.prepare('SELECT name FROM schema_migrations ORDER BY id').all().map((r) => r.name),
-      ['001_schema_migrations', '002_ta_sessions', '003_courses_groups_students']
+      ['001_schema_migrations', '002_ta_sessions', '003_courses_groups_students', '004_attendance_sessions']
     );
     assert.equal(reopened.prepare('SELECT COUNT(*) AS count FROM ta_sessions').get().count, 1);
     assert.equal(reopened.prepare('SELECT COUNT(*) AS count FROM enrollments').get().count, 1);
