@@ -27,5 +27,10 @@ export function loadConfig(env = process.env) {
   }
   const distDir = path.resolve(rawDistDir);
 
-  return { host, port, dbPath, distDir };
+  const taPassword = env.TA_PASSWORD;
+  if (typeof taPassword !== 'string' || taPassword.length < 8 || taPassword.trim().length === 0) {
+    throw new Error('Invalid TA_PASSWORD: must be a non-blank string of at least 8 characters.');
+  }
+
+  return { host, port, dbPath, distDir, taPassword };
 }

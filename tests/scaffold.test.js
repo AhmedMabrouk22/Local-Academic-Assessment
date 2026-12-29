@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { loadConfig } from '../src/server/config.js';
 import { initDb } from '../src/server/db/index.js';
 import { createApp } from '../src/server/app.js';
@@ -41,11 +42,12 @@ async function startTestServer(t, { db, distDir }) {
 }
 
 test('loadConfig returns defaults and rejects invalid env values', () => {
-  const defaults = loadConfig({});
+  const defaults = loadConfig({ TA_PASSWORD: 'scaffold-test-password' });
   assert.equal(defaults.host, '0.0.0.0');
   assert.equal(defaults.port, 3000);
   assert.ok(defaults.dbPath.endsWith(path.join('data', 'app.db')));
   assert.ok(defaults.distDir.endsWith('dist'));
+  assert.equal(defaults.taPassword, 'scaffold-test-password');
 
   for (const badPort of ['', 'abc', '0', '65536', '-1', '3000.5']) {
     assert.throws(() => loadConfig({ PORT: badPort }), /Invalid PORT/);
@@ -55,6 +57,15 @@ test('loadConfig returns defaults and rejects invalid env values', () => {
     assert.throws(() => loadConfig({ DB_PATH: blank }), /Invalid DB_PATH/);
     assert.throws(() => loadConfig({ DIST_DIR: blank }), /Invalid DIST_DIR/);
   }
+
+  for (const badPassword of [undefined, '', '1234567', '        ', 12345678, null]) {
+    assert.throws(
+      () => loadConfig({ TA_PASSWORD: badPassword }),
+      /Invalid TA_PASSWORD: must be a non-blank string of at least 8 characters\./
+    );
+  }
+  assert.throws(() => loadConfig({}), /Invalid TA_PASSWORD/);
+  assert.equal(loadConfig({ TA_PASSWORD: ' pass word 1 ' }).taPassword, ' pass word 1 ');
 });
 
 test('initDb enables WAL, foreign_keys, busy_timeout, schema_migrations, and is idempotent', (t) => {
@@ -65,19 +76,95 @@ test('initDb enables WAL, foreign_keys, busy_timeout, schema_migrations, and is 
   const mode = db1.prepare('PRAGMA journal_mode').get();
   const foreignKeys = db1.prepare('PRAGMA foreign_keys').get();
   const busyTimeout = db1.prepare('PRAGMA busy_timeout').get();
-  const migrations1 = db1.prepare('SELECT name FROM schema_migrations').all();
+  const migrations1 = db1.prepare('SELECT name FROM schema_migrations ORDER BY id').all();
+  const sessionColumns = db1.prepare('PRAGMA table_info(ta_sessions)').all();
+  const sessionCount = db1.prepare('SELECT COUNT(*) AS count FROM ta_sessions').get().count;
   db1.close();
 
   assert.equal(mode.journal_mode, 'wal');
   assert.equal(foreignKeys.foreign_keys, 1);
   assert.equal(busyTimeout.timeout, 5000);
-  assert.deepEqual(migrations1.map((row) => row.name), ['001_schema_migrations']);
+  assert.deepEqual(migrations1.map((row) => row.name), [
+    '001_schema_migrations',
+    '002_ta_sessions'
+  ]);
+  assert.deepEqual(
+    sessionColumns.map((col) => [col.name, col.type, col.pk]),
+    [
+      ['token_hash', 'TEXT', 1],
+      ['created_at', 'INTEGER', 0],
+      ['expires_at', 'INTEGER', 0]
+    ]
+  );
+  assert.equal(sessionColumns.find((col) => col.name === 'created_at').notnull, 1);
+  assert.equal(sessionColumns.find((col) => col.name === 'expires_at').notnull, 1);
+  assert.equal(sessionCount, 0);
 
   const db2 = initDb(dbPath);
-  const migrations2 = db2.prepare('SELECT name FROM schema_migrations').all();
+  const migrations2 = db2.prepare('SELECT name FROM schema_migrations ORDER BY id').all();
   db2.close();
 
-  assert.deepEqual(migrations2.map((row) => row.name), ['001_schema_migrations']);
+  assert.deepEqual(migrations2.map((row) => row.name), [
+    '001_schema_migrations',
+    '002_ta_sessions'
+  ]);
+});
+
+test('initDb upgrades an existing Story 01 database without losing rows and stays idempotent', (t) => {
+  const tempDir = createTempDir(t);
+  const dbPath = path.join(tempDir, 'story01.db');
+
+  const story01Db = new DatabaseSync(dbPath);
+  story01Db.exec(`
+    CREATE TABLE schema_migrations (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL UNIQUE,
+      applied_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    INSERT INTO schema_migrations (name) VALUES ('001_schema_migrations');
+  `);
+  story01Db.close();
+
+  const upgraded = initDb(dbPath);
+  try {
+    const migrations = upgraded.prepare('SELECT id, name FROM schema_migrations ORDER BY id').all();
+    assert.equal(migrations.length, 2);
+    assert.deepEqual(
+      migrations.map((row) => row.name),
+      ['001_schema_migrations', '002_ta_sessions']
+    );
+    assert.equal(migrations[0].id, 1);
+
+    const insertSession = upgraded.prepare(
+      'INSERT INTO ta_sessions (token_hash, created_at, expires_at) VALUES (?, ?, ?)'
+    );
+    const now = Date.now();
+    insertSession.run('a'.repeat(64), now, now + 60_000);
+    assert.throws(() => insertSession.run('a'.repeat(64), now, now + 60_000));
+    assert.throws(() =>
+      upgraded
+        .prepare('INSERT INTO ta_sessions (token_hash, created_at, expires_at) VALUES (?, ?, NULL)')
+        .run('b'.repeat(64), now)
+    );
+
+    const stored = upgraded.prepare('SELECT * FROM ta_sessions').get();
+    assert.equal(stored.token_hash, 'a'.repeat(64));
+    assert.ok(Number.isInteger(stored.created_at) && Number.isInteger(stored.expires_at));
+  } finally {
+    upgraded.close();
+  }
+
+  const reopened = initDb(dbPath);
+  try {
+    const rows = reopened.prepare('SELECT name FROM schema_migrations ORDER BY id').all();
+    assert.deepEqual(rows.map((row) => row.name), [
+      '001_schema_migrations',
+      '002_ta_sessions'
+    ]);
+    assert.equal(reopened.prepare('SELECT COUNT(*) AS count FROM ta_sessions').get().count, 1);
+  } finally {
+    reopened.close();
+  }
 });
 
 test('initDb throws clearly when DB_PATH points to an existing directory', (t) => {

@@ -4,6 +4,19 @@ import { DatabaseSync } from 'node:sqlite';
 
 const BASELINE_MIGRATION = '001_schema_migrations';
 
+const MIGRATIONS = [
+  {
+    name: '002_ta_sessions',
+    sql: `
+      CREATE TABLE IF NOT EXISTS ta_sessions (
+        token_hash TEXT PRIMARY KEY,
+        created_at INTEGER NOT NULL,
+        expires_at INTEGER NOT NULL
+      );
+    `
+  }
+];
+
 export function initDb(dbPath) {
   if (typeof dbPath !== 'string' || !dbPath.trim()) {
     throw new Error('Invalid DB_PATH: must be a non-empty file path or ":memory:".');
@@ -45,6 +58,29 @@ export function initDb(dbPath) {
       'INSERT OR IGNORE INTO schema_migrations (name) VALUES (?)'
     );
     insertMigration.run(BASELINE_MIGRATION);
+
+    const selectMigration = db.prepare('SELECT 1 AS applied FROM schema_migrations WHERE name = ?');
+    const insertAppliedMigration = db.prepare('INSERT INTO schema_migrations (name) VALUES (?)');
+
+    for (const migration of MIGRATIONS) {
+      if (selectMigration.get(migration.name)) {
+        continue;
+      }
+
+      db.exec('BEGIN');
+      try {
+        db.exec(migration.sql);
+        insertAppliedMigration.run(migration.name);
+        db.exec('COMMIT');
+      } catch (error) {
+        try {
+          db.exec('ROLLBACK');
+        } catch {
+          // Preserve the original migration error.
+        }
+        throw error;
+      }
+    }
 
     return db;
   } catch (error) {
