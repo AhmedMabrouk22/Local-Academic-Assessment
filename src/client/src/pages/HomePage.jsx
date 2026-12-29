@@ -26,6 +26,9 @@ export default function HomePage({ navigate }) {
           <a href="/attendance" className="button button-primary" onClick={(event) => handleNav(event, '/attendance')}>
             تسجيل الحضور
           </a>
+          <a href="/quiz" className="button button-primary" onClick={(event) => handleNav(event, '/quiz')}>
+            أداء الاختبار
+          </a>
           <a href="/ta/login" className="button button-secondary" onClick={(event) => handleNav(event, '/ta/login')}>
             دخول المدرس
           </a>

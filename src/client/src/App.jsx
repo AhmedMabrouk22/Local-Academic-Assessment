@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import AttendancePage from './pages/AttendancePage.jsx';
 import HomePage from './pages/HomePage.jsx';
+import QuizPage from './pages/QuizPage.jsx';
 import TaDashboardPage from './pages/TaDashboardPage.jsx';
 import TaLoginPage from './pages/TaLoginPage.jsx';
 
@@ -27,7 +28,7 @@ export default function App() {
     setPath(window.location.pathname);
   }, []);
 
-  const isKnownPath = path === '/' || path === '/ta/login' || path === '/ta' || path === '/attendance';
+  const isKnownPath = path === '/' || path === '/ta/login' || path === '/ta' || path === '/attendance' || path === '/quiz';
 
   useEffect(() => {
     if (!isKnownPath) {
@@ -40,6 +41,9 @@ export default function App() {
   }
   if (path === '/attendance') {
     return <AttendancePage navigate={navigate} />;
+  }
+  if (path === '/quiz') {
+    return <QuizPage navigate={navigate} />;
   }
   if (path === '/ta/login') {
     return <TaLoginPage navigate={navigate} />;
