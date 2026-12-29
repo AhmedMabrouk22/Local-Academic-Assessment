@@ -316,10 +316,10 @@ test('full app login, guarded session, and logout set/clear cookies and revoke s
   const cookiePair = setCookie.split(';')[0];
   const rawToken = cookiePair.slice('ta_session='.length);
   assert.equal(db.prepare('SELECT COUNT(*) AS count FROM ta_sessions').get().count, 1);
-  assert.equal(
-    db.prepare('SELECT token_hash FROM ta_sessions').get().token_hash,
-    sha256Hex(rawToken)
-  );
+  const storedHash = db.prepare('SELECT token_hash FROM ta_sessions').get().token_hash;
+  assert.match(storedHash, /^[0-9a-f]{64}$/);
+  assert.notEqual(storedHash, rawToken);
+  assert.equal(storedHash, sha256Hex(rawToken));
 
   const sessionRes = await fetch(`${baseUrl}/api/ta/session`, {
     headers: { Cookie: cookiePair }
@@ -360,8 +360,10 @@ test('full app rejects bad credentials, guards /api/ta namespace, and returns Ar
     { password: 'wrong-password-xyz' },
     { password: '' },
     {},
+    { password: 123 },
     { password: 12345678 },
     { password: null },
+    { password: {} },
     { password: [ROUTE_TEST_PASSWORD] }
   ]) {
     const res = await fetch(`${baseUrl}/api/ta/login`, {
@@ -370,6 +372,7 @@ test('full app rejects bad credentials, guards /api/ta namespace, and returns Ar
       body: JSON.stringify(badBody)
     });
     assert.equal(res.status, 401);
+    assert.match(res.headers.get('content-type') ?? '', /application\/json/);
     assert.deepEqual(await res.json(), { error: 'كلمة المرور غير صحيحة.' });
     assert.equal(res.headers.get('set-cookie'), null);
   }
@@ -408,6 +411,8 @@ test('full app rejects bad credentials, guards /api/ta namespace, and returns Ar
     headers: { Cookie: cookiePair }
   });
   assert.equal(authedMissingRes.status, 404);
+  assert.match(authedMissingRes.headers.get('content-type') ?? '', /application\/json/);
+  assert.doesNotMatch(authedMissingRes.headers.get('content-type') ?? '', /text\/html/);
   assert.deepEqual(await authedMissingRes.json(), { error: 'المسار المطلوب غير موجود.' });
 
   // Idempotent logout without a cookie and with an invalid cookie both return 200 and clear cookie.
@@ -445,6 +450,205 @@ test('full app rejects bad credentials, guards /api/ta namespace, and returns Ar
   assert.deepEqual(await missingBuildRes.json(), {
     error: 'ملفات الواجهة غير موجودة. يرجى تشغيل npm run build.'
   });
+});
+
+async function listenApp(app) {
+  const server = await new Promise((resolve) => {
+    const s = app.listen(0, '127.0.0.1', () => resolve(s));
+  });
+  let closed = false;
+  return {
+    baseUrl: `http://127.0.0.1:${server.address().port}`,
+    async close() {
+      if (closed) return;
+      closed = true;
+      await new Promise((resolve, reject) => {
+        server.close((err) => (err ? reject(err) : resolve()));
+      });
+    }
+  };
+}
+
+async function getSessionWithCookie(baseUrl, cookiePair) {
+  return fetch(`${baseUrl}/api/ta/session`, {
+    headers: cookiePair ? { Cookie: cookiePair } : {}
+  });
+}
+
+test('full app rejects forged, wrong-name, malformed, and revoked cookies with 401 Arabic JSON', async (t) => {
+  const tempDir = createTempDir(t);
+  const db = initDb(path.join(tempDir, 'cookie-matrix.db'));
+  t.after(() => db.close());
+  const baseUrl = await startFullApp(t, db, createDistFixture(tempDir));
+
+  const loginRes = await postLogin(baseUrl, ROUTE_TEST_PASSWORD);
+  assert.equal(loginRes.status, 200);
+  const validCookie = loginRes.headers.get('set-cookie').split(';')[0];
+  const validToken = validCookie.slice('ta_session='.length);
+  const tamperedToken = (validToken.endsWith('A') ? 'B' : 'A') + validToken.slice(1);
+  const forged43Token = crypto.randomBytes(32).toString('base64url');
+  assert.match(forged43Token, /^[A-Za-z0-9_-]{43}$/);
+
+  const badCookieHeaders = [
+    undefined,
+    `ta_session=${forged43Token}`,
+    `other_session=${validToken}`,
+    `ta_session=${tamperedToken}`,
+    'ta_session=%ZZ',
+    'ta_session=%E0%A4%A',
+    'ta_session=',
+    'garbage-without-equals'
+  ];
+
+  for (const cookieHeader of badCookieHeaders) {
+    for (const urlPath of ['/api/ta/session', '/api/ta/courses', '/api/ta/future/subpath']) {
+      const res = await fetch(`${baseUrl}${urlPath}`, {
+        headers: cookieHeader ? { Cookie: cookieHeader } : {}
+      });
+      assert.equal(res.status, 401, `Expected 401 for cookie=${cookieHeader} path=${urlPath}`);
+      assert.match(res.headers.get('content-type') ?? '', /application\/json/);
+      assert.doesNotMatch(res.headers.get('content-type') ?? '', /text\/html/);
+      assert.equal(res.headers.get('set-cookie'), null);
+      assert.deepEqual(await res.json(), GUARD_401_BODY);
+    }
+  }
+
+  // Revoke the valid session, then replay its exact cookie on both paths.
+  const logoutRes = await fetch(`${baseUrl}/api/ta/logout`, {
+    method: 'POST',
+    headers: { Cookie: validCookie }
+  });
+  assert.equal(logoutRes.status, 200);
+  for (const urlPath of ['/api/ta/session', '/api/ta/courses']) {
+    const res = await fetch(`${baseUrl}${urlPath}`, {
+      headers: { Cookie: validCookie }
+    });
+    assert.equal(res.status, 401);
+    assert.match(res.headers.get('content-type') ?? '', /application\/json/);
+    assert.deepEqual(await res.json(), GUARD_401_BODY);
+  }
+});
+
+test('session survives full DB close/reopen and createApp restart with freshly salted verifier', async (t) => {
+  const tempDir = createTempDir(t);
+  const dbPath = path.join(tempDir, 'persistent.db');
+  const distDir = createDistFixture(tempDir);
+
+  const db1 = initDb(dbPath);
+  let db1Closed = false;
+  const closeDb1 = () => {
+    if (!db1Closed) {
+      db1Closed = true;
+      db1.close();
+    }
+  };
+  t.after(closeDb1);
+
+  const verifier1 = createPasswordVerifier(ROUTE_TEST_PASSWORD);
+  const server1 = await listenApp(
+    createApp({ db: db1, distDir, passwordVerifier: verifier1 })
+  );
+  t.after(() => server1.close());
+
+  const loginRes = await postLogin(server1.baseUrl, ROUTE_TEST_PASSWORD);
+  assert.equal(loginRes.status, 200);
+  const cookiePair = loginRes.headers.get('set-cookie').split(';')[0];
+
+  // Full shutdown of the first HTTP server and SQLite handle.
+  await server1.close();
+  closeDb1();
+
+  const db2 = initDb(dbPath);
+  t.after(() => db2.close());
+  assert.equal(db2.prepare('SELECT COUNT(*) AS count FROM ta_sessions').get().count, 1);
+
+  const verifier2 = createPasswordVerifier(ROUTE_TEST_PASSWORD);
+  assert.notEqual(verifier2, verifier1);
+  const server2 = await listenApp(
+    createApp({ db: db2, distDir, passwordVerifier: verifier2 })
+  );
+  t.after(() => server2.close());
+
+  const healthRes = await fetch(`${server2.baseUrl}/api/health`);
+  assert.equal(healthRes.status, 200);
+  assert.deepEqual(await healthRes.json(), { status: 'ok', db: 'ok' });
+
+  // Old cookie from before restart still authenticates against the reopened DB.
+  const persistedRes = await getSessionWithCookie(server2.baseUrl, cookiePair);
+  assert.equal(persistedRes.status, 200);
+  assert.deepEqual(await persistedRes.json(), { authenticated: true });
+
+  // Freshly salted verifier from the same TA_PASSWORD also authenticates new logins.
+  const reloginRes = await postLogin(server2.baseUrl, ROUTE_TEST_PASSWORD);
+  assert.equal(reloginRes.status, 200);
+
+  // Forcing expires_at into the past rejects the old cookie (401) and deletes its row.
+  const rawToken = cookiePair.slice('ta_session='.length);
+  db2.prepare('UPDATE ta_sessions SET expires_at = ? WHERE token_hash = ?').run(
+    Date.now() - 1_000,
+    sha256Hex(rawToken)
+  );
+  const expiredRes = await getSessionWithCookie(server2.baseUrl, cookiePair);
+  assert.equal(expiredRes.status, 401);
+  assert.deepEqual(await expiredRes.json(), GUARD_401_BODY);
+  assert.equal(
+    db2.prepare('SELECT COUNT(*) AS count FROM ta_sessions WHERE token_hash = ?').get(sha256Hex(rawToken)).count,
+    0
+  );
+});
+
+test('two concurrent cookies are independent across logout and expiry; expired logout still clears', async (t) => {
+  const tempDir = createTempDir(t);
+  const db = initDb(path.join(tempDir, 'concurrent.db'));
+  t.after(() => db.close());
+  const baseUrl = await startFullApp(t, db, createDistFixture(tempDir));
+
+  const loginA = await postLogin(baseUrl, ROUTE_TEST_PASSWORD);
+  const loginB = await postLogin(baseUrl, ROUTE_TEST_PASSWORD);
+  assert.equal(loginA.status, 200);
+  assert.equal(loginB.status, 200);
+  const cookieA = loginA.headers.get('set-cookie').split(';')[0];
+  const cookieB = loginB.headers.get('set-cookie').split(';')[0];
+  assert.notEqual(cookieA, cookieB);
+  assert.equal(db.prepare('SELECT COUNT(*) AS count FROM ta_sessions').get().count, 2);
+
+  assert.equal((await getSessionWithCookie(baseUrl, cookieA)).status, 200);
+  assert.equal((await getSessionWithCookie(baseUrl, cookieB)).status, 200);
+
+  // Logout of A revokes only A; B stays valid.
+  const logoutA = await fetch(`${baseUrl}/api/ta/logout`, {
+    method: 'POST',
+    headers: { Cookie: cookieA }
+  });
+  assert.equal(logoutA.status, 200);
+  assert.deepEqual(await logoutA.json(), { authenticated: false });
+  assert.match(logoutA.headers.get('set-cookie') ?? '', /^ta_session=;/);
+  assert.equal(db.prepare('SELECT COUNT(*) AS count FROM ta_sessions').get().count, 1);
+
+  assert.equal((await getSessionWithCookie(baseUrl, cookieA)).status, 401);
+  const bStillOk = await getSessionWithCookie(baseUrl, cookieB);
+  assert.equal(bStillOk.status, 200);
+  assert.deepEqual(await bStillOk.json(), { authenticated: true });
+
+  // Force B's expiry past: rejected on session check, row deleted, and logout with that expired cookie is 200.
+  const rawB = cookieB.slice('ta_session='.length);
+  db.prepare('UPDATE ta_sessions SET expires_at = ? WHERE token_hash = ?').run(
+    Date.now() - 5_000,
+    sha256Hex(rawB)
+  );
+  const expiredB = await getSessionWithCookie(baseUrl, cookieB);
+  assert.equal(expiredB.status, 401);
+  assert.deepEqual(await expiredB.json(), GUARD_401_BODY);
+  assert.equal(db.prepare('SELECT COUNT(*) AS count FROM ta_sessions').get().count, 0);
+
+  const logoutExpiredB = await fetch(`${baseUrl}/api/ta/logout`, {
+    method: 'POST',
+    headers: { Cookie: cookieB }
+  });
+  assert.equal(logoutExpiredB.status, 200);
+  assert.deepEqual(await logoutExpiredB.json(), { authenticated: false });
+  assert.match(logoutExpiredB.headers.get('set-cookie') ?? '', /^ta_session=;/);
+  assert.equal(logoutExpiredB.headers.get('set-cookie').includes('HttpOnly'), true);
 });
 
 const SERVER_ENTRY = path.resolve('src/server/index.js');
