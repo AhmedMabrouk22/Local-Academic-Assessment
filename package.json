@@ -10,7 +10,7 @@
     "build": "vite build",
     "start": "node src/server/index.js",
     "test": "node --test",
-    "lint": "node --check src/server/config.js && node --check src/server/db/index.js && node --check src/server/services/auth.js && node --check src/server/middleware/auth.js && node --check src/server/routes/auth.js && node --check src/server/app.js && node --check src/server/index.js"
+    "lint": "node --check src/server/config.js && node --check src/server/db/index.js && node --check src/server/services/auth.js && node --check src/server/services/management.js && node --check src/server/middleware/auth.js && node --check src/server/routes/auth.js && node --check src/server/routes/management.js && node --check src/server/app.js && node --check src/server/index.js"
   },
   "dependencies": {
     "express": "^5.3.0",

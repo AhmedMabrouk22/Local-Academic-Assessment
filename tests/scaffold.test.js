@@ -89,7 +89,8 @@ test('initDb enables WAL, foreign_keys, busy_timeout, schema_migrations, and is 
   assert.equal(busyTimeout.timeout, 5000);
   assert.deepEqual(migrations1.map((row) => row.name), [
     '001_schema_migrations',
-    '002_ta_sessions'
+    '002_ta_sessions',
+    '003_courses_groups_students'
   ]);
   assert.deepEqual(
     sessionColumns.map((col) => [col.name, col.type, col.pk]),
@@ -109,7 +110,8 @@ test('initDb enables WAL, foreign_keys, busy_timeout, schema_migrations, and is 
 
   assert.deepEqual(migrations2.map((row) => row.name), [
     '001_schema_migrations',
-    '002_ta_sessions'
+    '002_ta_sessions',
+    '003_courses_groups_students'
   ]);
 });
 
@@ -131,10 +133,10 @@ test('initDb upgrades an existing Story 01 database without losing rows and stay
   const upgraded = initDb(dbPath);
   try {
     const migrations = upgraded.prepare('SELECT id, name FROM schema_migrations ORDER BY id').all();
-    assert.equal(migrations.length, 2);
+    assert.equal(migrations.length, 3);
     assert.deepEqual(
       migrations.map((row) => row.name),
-      ['001_schema_migrations', '002_ta_sessions']
+      ['001_schema_migrations', '002_ta_sessions', '003_courses_groups_students']
     );
     assert.equal(migrations[0].id, 1);
 
@@ -162,7 +164,8 @@ test('initDb upgrades an existing Story 01 database without losing rows and stay
     const rows = reopened.prepare('SELECT name FROM schema_migrations ORDER BY id').all();
     assert.deepEqual(rows.map((row) => row.name), [
       '001_schema_migrations',
-      '002_ta_sessions'
+      '002_ta_sessions',
+      '003_courses_groups_students'
     ]);
     assert.equal(reopened.prepare('SELECT COUNT(*) AS count FROM ta_sessions').get().count, 1);
   } finally {

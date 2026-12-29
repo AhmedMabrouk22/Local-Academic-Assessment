@@ -14,6 +14,37 @@ const MIGRATIONS = [
         expires_at INTEGER NOT NULL
       );
     `
+  },
+  {
+    name: '003_courses_groups_students',
+    sql: `
+      CREATE TABLE IF NOT EXISTS courses (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        code TEXT NOT NULL UNIQUE,
+        name TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS groups (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        course_id INTEGER NOT NULL REFERENCES courses(id) ON UPDATE CASCADE ON DELETE RESTRICT,
+        code TEXT NOT NULL,
+        name TEXT NOT NULL,
+        UNIQUE (course_id, code),
+        UNIQUE (course_id, name),
+        UNIQUE (id, course_id)
+      );
+      CREATE TABLE IF NOT EXISTS students (
+        student_id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        email TEXT NOT NULL COLLATE NOCASE UNIQUE
+      );
+      CREATE TABLE IF NOT EXISTS enrollments (
+        student_id TEXT NOT NULL REFERENCES students(student_id) ON UPDATE CASCADE ON DELETE RESTRICT,
+        course_id INTEGER NOT NULL REFERENCES courses(id) ON UPDATE CASCADE ON DELETE RESTRICT,
+        group_id INTEGER NOT NULL,
+        PRIMARY KEY (student_id, course_id),
+        FOREIGN KEY (group_id, course_id) REFERENCES groups(id, course_id) ON UPDATE CASCADE ON DELETE RESTRICT
+      );
+    `
   }
 ];
 
