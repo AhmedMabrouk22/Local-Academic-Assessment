@@ -248,3 +248,176 @@ export function importRosterCsv(db, body) {
 
   return summary;
 }
+
+function parsePositiveIntParam(raw) {
+  if (typeof raw !== 'string' || !/^[1-9]\d*$/.test(raw)) {
+    throw badRequest('معرّف الاختبار غير صالح.');
+  }
+  const value = Number(raw);
+  if (!Number.isSafeInteger(value)) {
+    throw badRequest('معرّف الاختبار غير صالح.');
+  }
+  return value;
+}
+
+function getQuizRow(db, quizId) {
+  const row = db.prepare('SELECT id, title FROM quizzes WHERE id = ?').get(quizId);
+  if (!row) {
+    throw notFound('الاختبار غير موجود.');
+  }
+  return row;
+}
+
+function assertQuizHasNoSessions(db, quizId) {
+  const row = db.prepare('SELECT 1 AS found FROM quiz_sessions WHERE quiz_id = ? LIMIT 1').get(quizId);
+  if (row) {
+    throw conflict('لا يمكن تعديل أسئلة هذا الاختبار لأنه يحتوي على جلسات.');
+  }
+}
+
+function parseMcqOptions(data, rowNumber, errors) {
+  const raw = [data.option_1, data.option_2, data.option_3, data.option_4, data.option_5, data.option_6];
+  const options = [];
+  let seenEmpty = false;
+  for (let i = 0; i < raw.length; i += 1) {
+    const value = raw[i];
+    if (!value) {
+      seenEmpty = true;
+      continue;
+    }
+    if (seenEmpty) {
+      pushError(errors, rowNumber, `option_${i + 1}`, 'لا يمكن ترك خيار فارغ قبل خيار لاحق.');
+      return null;
+    }
+    if (value.length > 500) {
+      pushError(errors, rowNumber, `option_${i + 1}`, 'نص الخيار طويل جدًا.');
+      return null;
+    }
+    options.push({ position: options.length, text: value });
+  }
+  if (options.length < 2 || options.length > 6) {
+    pushError(errors, rowNumber, 'options', 'سؤال الاختيار من متعدد يجب أن يحتوي على خيارين إلى 6 خيارات.');
+    return null;
+  }
+  return options;
+}
+
+export function importQuizQuestionsCsv(db, quizIdParam, body) {
+  const quizId = parsePositiveIntParam(quizIdParam);
+  const csvText = requireCsvText(body);
+  const records = parseRecordsOrThrow(csvText, QUESTION_HEADERS);
+  const errors = [];
+
+  const quiz = getQuizRow(db, quizId);
+  assertQuizHasNoSessions(db, quizId);
+
+  const normalized = [];
+
+  for (const { rowNumber, data } of records) {
+    const type = data.type.toLowerCase();
+    const textValue = data.text;
+    const pointsRaw = data.points;
+    const correctRaw = data.correct_option;
+
+    if (type !== 'mcq' && type !== 'true_false') {
+      pushError(errors, rowNumber, 'type', 'نوع السؤال غير صالح. استخدم mcq أو true_false.');
+      continue;
+    }
+    if (!textValue) {
+      pushError(errors, rowNumber, 'text', 'نص السؤال مطلوب.');
+      continue;
+    }
+    if (textValue.length > 1000) {
+      pushError(errors, rowNumber, 'text', 'نص السؤال طويل جدًا.');
+      continue;
+    }
+    if (!/^[1-9]\d*$/.test(pointsRaw)) {
+      pushError(errors, rowNumber, 'points', 'درجة السؤال يجب أن تكون رقمًا صحيحًا بين 1 و100.');
+      continue;
+    }
+    const points = Number(pointsRaw);
+    if (!Number.isSafeInteger(points) || points < 1 || points > 100) {
+      pushError(errors, rowNumber, 'points', 'درجة السؤال يجب أن تكون رقمًا صحيحًا بين 1 و100.');
+      continue;
+    }
+
+    if (type === 'true_false') {
+      const hasOptions = [data.option_1, data.option_2, data.option_3, data.option_4, data.option_5, data.option_6].some((v) => v !== '');
+      if (hasOptions) {
+        pushError(errors, rowNumber, 'options', 'سؤال الصح/الخطأ يجب ألا يحتوي على خيارات.');
+        continue;
+      }
+      const correctLower = correctRaw.toLowerCase();
+      if (correctLower !== 'true' && correctLower !== 'false') {
+        pushError(errors, rowNumber, 'correct_option', 'إجابة الصح/الخطأ يجب أن تكون True أو False.');
+        continue;
+      }
+      normalized.push({ rowNumber, type, text: textValue, points, correctBool: correctLower === 'true' ? 1 : 0, options: [] });
+      continue;
+    }
+
+    const options = parseMcqOptions(data, rowNumber, errors);
+    if (!options) continue;
+    if (!/^[1-9]\d*$/.test(correctRaw)) {
+      pushError(errors, rowNumber, 'correct_option', 'رقم الإجابة الصحيحة لسؤال الاختيار من متعدد غير صالح.');
+      continue;
+    }
+    const correctIndex = Number(correctRaw);
+    if (!Number.isInteger(correctIndex) || correctIndex < 1 || correctIndex > options.length) {
+      pushError(errors, rowNumber, 'correct_option', 'رقم الإجابة الصحيحة يجب أن يشير إلى أحد الخيارات الموجودة.');
+      continue;
+    }
+    normalized.push({
+      rowNumber,
+      type,
+      text: textValue,
+      points,
+      correctBool: null,
+      options: options.map((opt, index) => ({ ...opt, isCorrect: index + 1 === correctIndex ? 1 : 0 }))
+    });
+  }
+
+  if (normalized.length === 0 && errors.length === 0) {
+    throw badRequest('ملف CSV لا يحتوي على أسئلة صالحة.');
+  }
+  if (errors.length > 0) {
+    throw badRequest('تعذر استيراد أسئلة الاختبار. يرجى تصحيح الأخطاء.', errors);
+  }
+
+  return runInTransaction(db, () => {
+    getQuizRow(db, quizId);
+    assertQuizHasNoSessions(db, quizId);
+    db.prepare('DELETE FROM quiz_questions WHERE quiz_id = ?').run(quizId);
+    const insertQuestion = db.prepare(`
+      INSERT INTO quiz_questions (quiz_id, type, text, points, position, correct_bool)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `);
+    const insertOption = db.prepare(`
+      INSERT INTO quiz_options (question_id, text, is_correct, position)
+      VALUES (?, ?, ?, ?)
+    `);
+    for (let i = 0; i < normalized.length; i += 1) {
+      const q = normalized[i];
+      const result = insertQuestion.run(quiz.id, q.type, q.text, q.points, i, q.correctBool);
+      const questionId = Number(result.lastInsertRowid);
+      for (const opt of q.options) {
+        insertOption.run(questionId, opt.text, opt.isCorrect, opt.position);
+      }
+    }
+    return { ok: true, quizId: quiz.id, questionsImported: normalized.length };
+  });
+}
+
+export function exportAttendanceCsv(db, sessionId, res) {
+  void db;
+  void sessionId;
+  void res;
+  throw badRequest('لم يتم تنفيذ تصدير الحضور بعد.');
+}
+
+export function exportQuizGradesCsv(db, sessionId, res) {
+  void db;
+  void sessionId;
+  void res;
+  throw badRequest('لم يتم تنفيذ تصدير الدرجات بعد.');
+}
