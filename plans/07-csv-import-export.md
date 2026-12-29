@@ -95,11 +95,51 @@ Let a TA import student rosters/enrollments and quiz questions from CSV (atomica
 - **Rollback:** revert Story 07 files/endpoints/UI; no schema migration. Back up `data/app.db` before manual imports on real data.
 
 ## Done When
-- [ ] All acceptance criteria pass with real tests
-- [ ] Lint / typecheck passes
-- [ ] Build passes
-- [ ] Diff matches this plan (no extra unrequested changes)
-- [ ] `plan.md` status updated to `Done`
+- [x] All acceptance criteria pass with real tests
+- [x] Lint / typecheck passes
+- [x] Build passes
+- [x] Diff matches this plan (no extra unrequested changes)
+- [x] `plan.md` status updated to `Done`
 
 ## Evidence
-Paste real command output here after building.
+Command: `npm run lint && npm test && npm run build`
+
+```text
+> local-academic-assessment@0.1.0 lint
+> node --check src/server/config.js && node --check src/server/db/index.js && node --check src/server/services/csv.js && node --check src/server/services/csv-import-export.js && node --check src/server/services/auth.js && node --check src/server/services/management.js && node --check src/server/services/attendance.js && node --check src/server/services/quizzes.js && node --check src/server/services/quiz-runtime.js && node --check src/server/middleware/auth.js && node --check src/server/routes/auth.js && node --check src/server/routes/management.js && node --check src/server/routes/attendance.js && node --check src/server/routes/attendance-public.js && node --check src/server/routes/quizzes.js && node --check src/server/routes/quiz-runtime.js && node --check src/server/routes/quiz-public.js && node --check src/server/routes/csv.js && node --check src/server/app.js && node --check src/server/index.js
+
+> local-academic-assessment@0.1.0 test
+> node --test
+...
+✔ unauthenticated requests to all TA CSV endpoints return 401 Arabic JSON (128.104403ms)
+✔ roster CSV import creates/updates students and enrollments atomically and idempotently (90.175143ms)
+✔ roster CSV import reports all row errors and writes nothing (66.30624ms)
+✔ roster CSV rejects missing/invalid headers, duplicate enrollment, and mismatched email owner (71.397583ms)
+✔ question CSV import replaces all questions in row order with MCQ and True/False (60.604973ms)
+✔ question CSV import reports row errors atomically and blocks quizzes with sessions (59.118457ms)
+✔ attendance CSV export includes BOM, headers, cross-group flag, and formula-safe cells (53.979076ms)
+✔ quiz grades CSV export includes BOM, headers, attempts, and empty-session headers (55.621384ms)
+...
+ℹ tests 57
+ℹ suites 0
+ℹ pass 57
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1208.635972
+
+> local-academic-assessment@0.1.0 build
+> vite build
+
+vite v8.4.6 building client environment for production...
+transforming...
+✓ 29 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.45 kB │ gzip:  0.31 kB
+dist/assets/index-DuDPGEuf.css    7.28 kB │ gzip:  1.90 kB
+dist/assets/index-CcQxDbiu.js   284.04 kB │ gzip: 80.18 kB
+
+✓ built in 85ms
+```
