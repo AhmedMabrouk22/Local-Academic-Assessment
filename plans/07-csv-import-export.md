@@ -18,7 +18,7 @@ Let a TA import student rosters/enrollments and quiz questions from CSV (atomica
 ## Assumptions
 - `Assumption:` Import upload uses JSON body `{ "csv": "<file text>" }` (client reads file via `File.text()`); no multipart dependency.
 - `Assumption:` Import validates every row and returns all row errors (capped at 200 errors in response) with no DB writes when any error exists.
-- `Assumption:` Duplicate `student_id` within the same roster CSV is a row error. Duplicate email within the same CSV (for different student_ids) is a row error.
+- `Assumption:` Same `student_id` may appear multiple times only when student name/email are identical (to enroll in multiple courses); conflicting student data or duplicate (student_id, course) in the same CSV is a row error. Duplicate email for different student_ids is a row error.
 - `Assumption:` Roster import requires the course/group to already exist (Story 03). It does not create courses/groups.
 - `Assumption:` Quiz question import is blocked when the quiz has any quiz session (same integrity rule as quiz edits). Empty-question CSV is rejected.
 - `Assumption:` Export filenames are ASCII-safe (`attendance-session-<code>.csv`, `quiz-grades-session-<code>.csv`); CSV content includes UTF-8 BOM.
