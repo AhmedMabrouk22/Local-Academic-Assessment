@@ -293,6 +293,49 @@ test('quiz validation failures return Arabic 4xx and do not create partial data'
   assert.equal(badId.status, 400);
 });
 
+test('quiz and question edits/deletes are blocked once a quiz session exists', async (t) => {
+  const ctx = await startServer(t);
+  const { baseUrl, cookie, db } = ctx;
+  const { courseId } = await seedCourse(ctx);
+
+  const created = await taRequest(baseUrl, 'POST', '/quizzes', {
+    cookie,
+    body: { courseId, title: 'Locked Quiz', durationMinutes: 10 }
+  });
+  assert.equal(created.status, 201);
+  const quizId = created.json.quiz.id;
+  const question = await taRequest(baseUrl, 'POST', `/quizzes/${quizId}/questions`, {
+    cookie,
+    body: VALID_MCQ
+  });
+  assert.equal(question.status, 201);
+  const questionId = question.json.question.id;
+
+  db.prepare(
+    `INSERT INTO quiz_sessions (quiz_id, course_id, code, duration_minutes, require_client_ip, status)
+     VALUES (?, ?, 'LOCK01', 10, 1, 'open')`
+  ).run(quizId, courseId);
+
+  const cases = [
+    ['PUT', `/quizzes/${quizId}`, { title: 'Changed', durationMinutes: 20 }],
+    ['DELETE', `/quizzes/${quizId}`, undefined],
+    ['POST', `/quizzes/${quizId}/questions`, VALID_TF],
+    ['PUT', `/questions/${questionId}`, VALID_TF],
+    ['DELETE', `/questions/${questionId}`, undefined]
+  ];
+
+  for (const [method, apiPath, body] of cases) {
+    const res = await taRequest(baseUrl, method, apiPath, { cookie, body });
+    assert.equal(res.status, 409, `${method} ${apiPath}`);
+    assert.match(res.json.error, /جلسات اختبار/);
+  }
+
+  const detail = await taRequest(baseUrl, 'GET', `/quizzes/${quizId}`, { cookie });
+  assert.equal(detail.status, 200);
+  assert.equal(detail.json.quiz.title, 'Locked Quiz');
+  assert.equal(detail.json.quiz.questions.length, 1);
+});
+
 test('migration 005 upgrades an existing Story 04 database and is idempotent; delete cascades questions/options', async (t) => {
   const dir = createTempDir(t);
   const dbPath = path.join(dir, 'story04.db');

@@ -28,7 +28,8 @@ export const ERRORS = Object.freeze({
   tfNoOptions: 'سؤال الصح/الخطأ لا يقبل خيارات.',
   courseNotFound: 'المقرر غير موجود.',
   quizNotFound: 'الاختبار غير موجود.',
-  questionNotFound: 'السؤال غير موجود.'
+  questionNotFound: 'السؤال غير موجود.',
+  quizHasSessions: 'لا يمكن تعديل هذا الاختبار أو أسئلته لأنه يحتوي على جلسات اختبار.'
 });
 
 export class QuizzesError extends Error {
@@ -214,6 +215,13 @@ function getQuestionRow(db, questionId) {
   return row;
 }
 
+function assertQuizHasNoSessions(db, quizId) {
+  const row = db.prepare('SELECT 1 AS found FROM quiz_sessions WHERE quiz_id = ? LIMIT 1').get(quizId);
+  if (row) {
+    throw conflict(ERRORS.quizHasSessions);
+  }
+}
+
 function mapQuizSummary(row) {
   return {
     id: row.id,
@@ -392,6 +400,7 @@ export function updateQuiz(db, rawQuizId, body) {
 
   return runInTransaction(db, () => {
     getQuizRow(db, quizId);
+    assertQuizHasNoSessions(db, quizId);
     db.prepare('UPDATE quizzes SET title = ?, duration_minutes = ? WHERE id = ?').run(
       title,
       durationMinutes,
@@ -407,6 +416,7 @@ export function deleteQuiz(db, rawQuizId) {
   const quizId = parsePositiveIntParam(rawQuizId);
   return runInTransaction(db, () => {
     getQuizRow(db, quizId);
+    assertQuizHasNoSessions(db, quizId);
     db.prepare('DELETE FROM quizzes WHERE id = ?').run(quizId);
     return { deleted: true };
   });
@@ -418,6 +428,7 @@ export function createQuestion(db, rawQuizId, body) {
 
   return runInTransaction(db, () => {
     getQuizRow(db, quizId);
+    assertQuizHasNoSessions(db, quizId);
     const next = db
       .prepare('SELECT COALESCE(MAX(position), -1) + 1 AS next_pos FROM quiz_questions WHERE quiz_id = ?')
       .get(quizId).next_pos;
@@ -459,6 +470,7 @@ export function updateQuestion(db, rawQuestionId, body) {
 
   return runInTransaction(db, () => {
     const existing = getQuestionRow(db, questionId);
+    assertQuizHasNoSessions(db, existing.quiz_id);
     db.prepare(
       `UPDATE quiz_questions
        SET type = ?, text = ?, points = ?, correct_bool = ?
@@ -484,7 +496,8 @@ export function updateQuestion(db, rawQuestionId, body) {
 export function deleteQuestion(db, rawQuestionId) {
   const questionId = parsePositiveIntParam(rawQuestionId);
   return runInTransaction(db, () => {
-    getQuestionRow(db, questionId);
+    const existing = getQuestionRow(db, questionId);
+    assertQuizHasNoSessions(db, existing.quiz_id);
     db.prepare('DELETE FROM quiz_questions WHERE id = ?').run(questionId);
     return { deleted: true };
   });
