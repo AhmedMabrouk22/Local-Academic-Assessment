@@ -30,8 +30,8 @@ function createDistFixture(baseDir) {
   return distDir;
 }
 
-async function startTestServer(t, { db, distDir }) {
-  const app = createApp({ db, distDir, passwordVerifier: scaffoldPasswordVerifier });
+async function startTestServer(t, { db, distDir, passwordVerifier = scaffoldPasswordVerifier }) {
+  const app = createApp({ db, distDir, passwordVerifier });
   const server = await new Promise((resolve) => {
     const s = app.listen(0, '127.0.0.1', () => resolve(s));
   });
@@ -200,6 +200,7 @@ test('app serves health JSON, static assets, SPA HTML, and 404/400 JSON errors',
     body: '{invalid'
   });
   assert.equal(badJsonRes.status, 400);
+  assert.match(badJsonRes.headers.get('content-type') ?? '', /application\/json/);
   assert.deepEqual(await badJsonRes.json(), { error: 'جسم الطلب ليس بصيغة JSON صالحة.' });
 
   const assetRes = await fetch(`${baseUrl}/assets/app.js`);
@@ -231,6 +232,10 @@ test('createApp fails closed when passwordVerifier is missing or invalid', (t) =
   const db = initDb(path.join(tempDir, 'app.db'));
   t.after(() => db.close());
 
+  assert.throws(
+    () => createApp({ db, distDir: tempDir }),
+    /createApp requires a passwordVerifier with a verify method\./
+  );
   for (const invalidVerifier of [undefined, null, {}, { verify: 'not-a-function' }]) {
     assert.throws(
       () => createApp({ db, distDir: tempDir, passwordVerifier: invalidVerifier }),
@@ -247,6 +252,7 @@ test('app returns 503 JSON on DB error and 404 JSON when client build is missing
 
   const missingBuildRes = await fetch(`${baseUrl}/`);
   assert.equal(missingBuildRes.status, 404);
+  assert.match(missingBuildRes.headers.get('content-type') ?? '', /application\/json/);
   assert.deepEqual(await missingBuildRes.json(), {
     error: 'ملفات الواجهة غير موجودة. يرجى تشغيل npm run build.'
   });
@@ -255,6 +261,87 @@ test('app returns 503 JSON on DB error and 404 JSON when client build is missing
   const unhealthyRes = await fetch(`${baseUrl}/api/health`);
   assert.equal(unhealthyRes.status, 503);
   assert.deepEqual(await unhealthyRes.json(), { status: 'error', db: 'error' });
+});
+
+test('app error handler returns Arabic JSON for 500, hidden non-5xx, and exposed non-5xx errors', async (t) => {
+  const tempDir = createTempDir(t);
+  const db = initDb(path.join(tempDir, 'errors.db'));
+  t.after(() => db.close());
+  const distDir = createDistFixture(tempDir);
+  const loginPassword = 'scaffold-test-password';
+
+  const cases = [
+    {
+      name: 'generic error without status returns 500 Arabic JSON and logs without password',
+      makeError() {
+        return new Error('kaboom internal detail');
+      },
+      expectedStatus: 500,
+      expectedBody: { error: 'حدث خطأ داخلي في الخادم.' },
+      expectLogged: true
+    },
+    {
+      name: 'non-5xx with expose === false returns generic Arabic message',
+      makeError() {
+        const err = new Error('hidden internal detail');
+        err.status = 403;
+        err.expose = false;
+        return err;
+      },
+      expectedStatus: 403,
+      expectedBody: { error: 'تعذّر تنفيذ الطلب.' },
+      expectLogged: false
+    },
+    {
+      name: 'non-5xx without expose === false surfaces err.message',
+      makeError() {
+        const err = new Error('رسالة خطأ ظاهرة');
+        err.status = 422;
+        return err;
+      },
+      expectedStatus: 422,
+      expectedBody: { error: 'رسالة خطأ ظاهرة' },
+      expectLogged: false
+    }
+  ];
+
+  for (const testCase of cases) {
+    await t.test(testCase.name, async (t) => {
+      const passwordVerifier = {
+        async verify() {
+          throw testCase.makeError();
+        }
+      };
+      const baseUrl = await startTestServer(t, { db, distDir, passwordVerifier });
+
+      const loggedArgs = [];
+      const originalConsoleError = console.error;
+      console.error = (...args) => {
+        loggedArgs.push(args);
+      };
+      t.after(() => {
+        console.error = originalConsoleError;
+      });
+
+      const res = await fetch(`${baseUrl}/api/ta/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: loginPassword })
+      });
+      console.error = originalConsoleError;
+
+      assert.equal(res.status, testCase.expectedStatus);
+      assert.match(res.headers.get('content-type') ?? '', /application\/json/);
+      assert.deepEqual(await res.json(), testCase.expectedBody);
+      assert.equal(res.headers.get('set-cookie'), null);
+      if (testCase.expectLogged) {
+        assert.equal(loggedArgs.length, 1);
+        assert.ok(!JSON.stringify(loggedArgs).includes(loginPassword));
+      } else {
+        assert.equal(loggedArgs.length, 0);
+      }
+    });
+  }
 });
 
 test('client HTML shell declares Arabic language and RTL direction', () => {
