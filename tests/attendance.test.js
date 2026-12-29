@@ -393,7 +393,8 @@ test('migration 004 upgrades Story 03 DB and student ID edit cascades to attenda
     '001_schema_migrations',
     '002_ta_sessions',
     '003_courses_groups_students',
-    '004_attendance_sessions'
+    '004_attendance_sessions',
+    '005_quizzes'
   ]);
   assert.equal(db.prepare('SELECT COUNT(*) AS count FROM ta_sessions').get().count, 1);
   assert.equal(db.prepare('SELECT COUNT(*) AS count FROM enrollments').get().count, 1);

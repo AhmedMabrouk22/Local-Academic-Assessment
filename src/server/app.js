@@ -7,6 +7,7 @@ import { createAttendancePublicRouter } from './routes/attendance-public.js';
 import { createTaAttendanceRouter } from './routes/attendance.js';
 import { createTaProtectedRouter, createTaPublicAuthRouter } from './routes/auth.js';
 import { createTaManagementRouter } from './routes/management.js';
+import { createTaQuizzesRouter } from './routes/quizzes.js';
 
 export function createApp({ db, distDir, passwordVerifier }) {
   if (!db) {
@@ -49,6 +50,7 @@ export function createApp({ db, distDir, passwordVerifier }) {
   app.use('/api/ta', createTaProtectedRouter());
   app.use('/api/ta', createTaManagementRouter({ db }));
   app.use('/api/ta', createTaAttendanceRouter({ db }));
+  app.use('/api/ta', createTaQuizzesRouter({ db }));
 
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'المسار المطلوب غير موجود.' });

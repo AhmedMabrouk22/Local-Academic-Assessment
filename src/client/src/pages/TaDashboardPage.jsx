@@ -3,6 +3,7 @@ import HealthStatus from '../components/HealthStatus.jsx';
 import AttendanceSection from '../components/AttendanceSection.jsx';
 import CoursesSection from '../components/CoursesSection.jsx';
 import EnrollmentsSection from '../components/EnrollmentsSection.jsx';
+import QuizzesSection from '../components/QuizzesSection.jsx';
 import StudentsSection from '../components/StudentsSection.jsx';
 
 export default function TaDashboardPage({ navigate }) {
@@ -160,12 +161,21 @@ export default function TaDashboardPage({ navigate }) {
               >
                 الحضور
               </button>
+              <button
+                type="button"
+                className={tab === 'quizzes' ? 'tab tab-active' : 'tab'}
+                aria-current={tab === 'quizzes' ? 'page' : undefined}
+                onClick={() => setTab('quizzes')}
+              >
+                الاختبارات
+              </button>
             </nav>
             <div className="spaced">
               {tab === 'courses' ? <CoursesSection apiFetch={apiFetch} /> : null}
               {tab === 'students' ? <StudentsSection apiFetch={apiFetch} /> : null}
               {tab === 'enrollments' ? <EnrollmentsSection apiFetch={apiFetch} /> : null}
               {tab === 'attendance' ? <AttendanceSection apiFetch={apiFetch} /> : null}
+              {tab === 'quizzes' ? <QuizzesSection apiFetch={apiFetch} /> : null}
             </div>
           </>
         ) : null}

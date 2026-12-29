@@ -83,6 +83,45 @@ const MIGRATIONS = [
       CREATE INDEX IF NOT EXISTS idx_attendance_checkins_session
         ON attendance_checkins (session_id, checked_in_at);
     `
+  },
+  {
+    name: '005_quizzes',
+    sql: `
+      CREATE TABLE IF NOT EXISTS quizzes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        course_id INTEGER NOT NULL REFERENCES courses(id) ON UPDATE CASCADE ON DELETE RESTRICT,
+        title TEXT NOT NULL,
+        duration_minutes INTEGER NOT NULL CHECK (duration_minutes BETWEEN 1 AND 300),
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+      CREATE INDEX IF NOT EXISTS idx_quizzes_course
+        ON quizzes (course_id, created_at DESC, id DESC);
+
+      CREATE TABLE IF NOT EXISTS quiz_questions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        quiz_id INTEGER NOT NULL REFERENCES quizzes(id) ON UPDATE CASCADE ON DELETE CASCADE,
+        type TEXT NOT NULL CHECK (type IN ('mcq', 'true_false')),
+        text TEXT NOT NULL,
+        points INTEGER NOT NULL CHECK (points BETWEEN 1 AND 100),
+        position INTEGER NOT NULL CHECK (position >= 0),
+        correct_bool INTEGER CHECK (correct_bool IN (0, 1)),
+        CHECK ((type = 'true_false' AND correct_bool IS NOT NULL) OR (type = 'mcq' AND correct_bool IS NULL)),
+        UNIQUE (quiz_id, position)
+      );
+      CREATE INDEX IF NOT EXISTS idx_quiz_questions_quiz
+        ON quiz_questions (quiz_id, position);
+
+      CREATE TABLE IF NOT EXISTS quiz_options (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        question_id INTEGER NOT NULL REFERENCES quiz_questions(id) ON UPDATE CASCADE ON DELETE CASCADE,
+        text TEXT NOT NULL,
+        is_correct INTEGER NOT NULL CHECK (is_correct IN (0, 1)),
+        position INTEGER NOT NULL CHECK (position >= 0),
+        UNIQUE (question_id, position)
+      );
+      CREATE INDEX IF NOT EXISTS idx_quiz_options_question
+        ON quiz_options (question_id, position);
+    `
   }
 ];
 

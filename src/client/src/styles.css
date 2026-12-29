@@ -474,3 +474,73 @@ h1 {
   color: #8d6b00;
   font-weight: 600;
 }
+
+.question-card {
+  border: 1px solid #d9e2ec;
+  border-radius: 0.75rem;
+  padding: 0.9rem;
+  background: #fbfcfd;
+}
+
+.question-text {
+  margin: 0.5rem 0;
+  white-space: pre-wrap;
+}
+
+.option-list {
+  margin: 0.5rem 0 0;
+  padding-inline-start: 1.25rem;
+}
+
+.option-list li {
+  margin: 0.35rem 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.option-correct {
+  font-weight: 700;
+}
+
+.options-editor {
+  margin-top: 0.75rem;
+}
+
+.option-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.5rem 0;
+  flex-wrap: wrap;
+}
+
+.option-input {
+  flex: 1 1 16rem;
+}
+
+.radio-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.field textarea {
+  width: 100%;
+  padding: 0.65rem 0.85rem;
+  color: #1f2933;
+  background: #ffffff;
+  border: 1px solid #9fb3c8;
+  border-radius: 0.5rem;
+  resize: vertical;
+  font: inherit;
+}
+
+.field textarea:focus {
+  outline: 2px solid #334e68;
+  outline-offset: 2px;
+  border-color: #334e68;
+}
