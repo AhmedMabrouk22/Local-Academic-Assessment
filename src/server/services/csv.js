@@ -50,11 +50,9 @@ export function parseCsv(text) {
         i += 1;
       }
       row.push(field);
-      field = '';
-      if (row.some((cell) => cell !== '')) {
-        rows.push(row);
-      }
+      rows.push(row);
       row = [];
+      field = '';
       continue;
     }
 
@@ -65,16 +63,23 @@ export function parseCsv(text) {
     throw new CsvError('ملف CSV غير صالح: علامات الاقتباس غير مغلقة.');
   }
 
-  row.push(field);
-  if (row.some((cell) => cell !== '')) {
+  if (field !== '' || row.length > 0) {
+    row.push(field);
     rows.push(row);
+  }
+
+  // Drop trailing fully-empty lines.
+  while (rows.length > 0 && rows[rows.length - 1].every((cell) => String(cell).trim() === '')) {
+    rows.pop();
   }
 
   return rows;
 }
 
-export function normalizeHeaderCell(value) {
-  return String(value ?? '').trim().toLowerCase();
+function normalizeHeaderCell(value) {
+  return String(value ?? '')
+    .trim()
+    .toLowerCase();
 }
 
 export function validateHeaders(actualHeaders, expectedHeaders) {
@@ -84,6 +89,41 @@ export function validateHeaders(actualHeaders, expectedHeaders) {
     return false;
   }
   return expected.every((header, index) => actual[index] === header);
+}
+
+export function parseCsvRecords(csvText, expectedHeaders) {
+  const rows = parseCsv(csvText);
+  if (rows.length === 0) {
+    throw new CsvError('ملف CSV فارغ.');
+  }
+
+  const header = rows[0];
+  if (!validateHeaders(header, expectedHeaders)) {
+    throw new CsvError(`عناوين CSV غير صحيحة. العناوين المطلوبة: ${expectedHeaders.join(',')}`);
+  }
+
+  const dataRows = rows.slice(1);
+  if (dataRows.length === 0) {
+    throw new CsvError('ملف CSV لا يحتوي على صفوف بيانات.');
+  }
+
+  return dataRows.map((cells, index) => {
+    const data = {};
+    expectedHeaders.forEach((key, colIndex) => {
+      data[key] = String(cells[colIndex] ?? '').trim();
+    });
+    return { rowNumber: index + 2, data };
+  });
+}
+
+export function csvTextFromBody(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return null;
+  }
+  if (typeof body.csv !== 'string') {
+    return null;
+  }
+  return body.csv;
 }
 
 export function toCsv(rows) {
