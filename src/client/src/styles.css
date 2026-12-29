@@ -62,3 +62,96 @@ h1 {
   background: #ffe3e3;
   color: #8a1c1c;
 }
+
+.spaced {
+  margin-top: 1rem;
+}
+
+.actions {
+  margin-top: 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.field {
+  margin-bottom: 1rem;
+}
+
+.field label {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-weight: 600;
+  color: #1f2933;
+}
+
+.field input {
+  width: 100%;
+  font: inherit;
+  padding: 0.65rem 0.85rem;
+  color: #1f2933;
+  background: #ffffff;
+  border: 1px solid #9fb3c8;
+  border-radius: 0.5rem;
+  text-align: left;
+}
+
+.field input:focus {
+  outline: 2px solid #334e68;
+  outline-offset: 2px;
+  border-color: #334e68;
+}
+
+.field input:disabled {
+  background: #f0f4f8;
+  color: #52606d;
+}
+
+.button {
+  display: inline-block;
+  font: inherit;
+  font-weight: 600;
+  padding: 0.6rem 1.25rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  text-decoration: none;
+  text-align: center;
+}
+
+.button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.button-primary {
+  background: #334e68;
+  color: #ffffff;
+}
+
+.button-primary:hover:not(:disabled) {
+  background: #243b53;
+}
+
+.button-danger {
+  background: #ffffff;
+  color: #8a1c1c;
+  border-color: #e6a8a8;
+}
+
+.button-danger:hover:not(:disabled) {
+  background: #ffe3e3;
+}
+
+.alert {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  font-weight: 500;
+}
+
+.alert-error {
+  background: #ffe3e3;
+  color: #8a1c1c;
+}

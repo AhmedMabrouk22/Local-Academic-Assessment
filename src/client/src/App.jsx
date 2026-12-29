@@ -1,50 +1,47 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import HomePage from './pages/HomePage.jsx';
+import TaDashboardPage from './pages/TaDashboardPage.jsx';
+import TaLoginPage from './pages/TaLoginPage.jsx';
 
 export default function App() {
-  const [health, setHealth] = useState({ state: 'loading', message: 'جاري التحقق من حالة الخادم...' });
+  const [path, setPath] = useState(() => window.location.pathname);
 
   useEffect(() => {
-    let active = true;
+    function handlePopState() {
+      setPath(window.location.pathname);
+    }
 
-    fetch('/api/health')
-      .then(async (response) => {
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}`);
-        }
-        return response.json();
-      })
-      .then((data) => {
-        if (!active) return;
-        const ok = data.status === 'ok' && data.db === 'ok';
-        setHealth({
-          state: ok ? 'ok' : 'error',
-          message: ok
-            ? 'الخادم وقاعدة البيانات جاهزان.'
-            : 'استجابة غير متوقعة من الخادم.'
-        });
-      })
-      .catch(() => {
-        if (!active) return;
-        setHealth({
-          state: 'error',
-          message: 'تعذّر الاتصال بنقطة فحص الخادم.'
-        });
-      });
-
+    window.addEventListener('popstate', handlePopState);
     return () => {
-      active = false;
+      window.removeEventListener('popstate', handlePopState);
     };
   }, []);
 
-  return (
-    <main className="shell">
-      <section className="card" aria-labelledby="app-title">
-        <h1 id="app-title">نظام التقييم الأكاديمي المحلي</h1>
-        <p className="subtitle">خادم الحضور والاختبارات عبر الشبكة المحلية بدون إنترنت</p>
-        <p className={`status status-${health.state}`} role="status">
-          {health.message}
-        </p>
-      </section>
-    </main>
-  );
+  const navigate = useCallback((to, { replace = false } = {}) => {
+    if (replace) {
+      window.history.replaceState(null, '', to);
+    } else {
+      window.history.pushState(null, '', to);
+    }
+    setPath(window.location.pathname);
+  }, []);
+
+  const isKnownPath = path === '/' || path === '/ta/login' || path === '/ta';
+
+  useEffect(() => {
+    if (!isKnownPath) {
+      navigate('/', { replace: true });
+    }
+  }, [isKnownPath, navigate]);
+
+  if (path === '/') {
+    return <HomePage navigate={navigate} />;
+  }
+  if (path === '/ta/login') {
+    return <TaLoginPage navigate={navigate} />;
+  }
+  if (path === '/ta') {
+    return <TaDashboardPage navigate={navigate} />;
+  }
+  return null;
 }
