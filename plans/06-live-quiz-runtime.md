@@ -125,11 +125,64 @@ Let a TA open a live quiz session (code-based) for an authored quiz, and let enr
 - No reopen for closed quiz sessions (close is final; open a new session to rerun).
 
 ## Done When
-- [ ] All acceptance criteria pass with real tests
-- [ ] Lint / typecheck passes
-- [ ] Build passes
-- [ ] Diff matches this plan (no extra unrequested changes)
-- [ ] `plan.md` status updated to `Done`
+- [x] All acceptance criteria pass with real tests
+- [x] Lint / typecheck passes
+- [x] Build passes
+- [x] Diff matches this plan (no extra unrequested changes)
+- [x] `plan.md` status updated to `Done`
 
 ## Evidence
-Paste real command output here after building.
+Step commits: `1385b56`, `3ac34ea`, `b60cd75`, `8d5498b`, `3122c7e`, `1fec01c`, `0782908`, plus final verification commit on top.
+
+`npm run lint && npm run build && npm test`:
+```text
+> local-academic-assessment@0.1.0 lint
+> node --check src/server/config.js && node --check src/server/db/index.js && node --check src/server/services/auth.js && node --check src/server/services/management.js && node --check src/server/services/attendance.js && node --check src/server/services/quizzes.js && node --check src/server/services/quiz-runtime.js && node --check src/server/middleware/auth.js && node --check src/server/routes/auth.js && node --check src/server/routes/management.js && node --check src/server/routes/attendance.js && node --check src/server/routes/attendance-public.js && node --check src/server/routes/quizzes.js && node --check src/server/routes/quiz-runtime.js && node --check src/server/routes/quiz-public.js && node --check src/server/app.js && node --check src/server/index.js
+
+> local-academic-assessment@0.1.0 build
+> vite build
+
+vite v8.4.6 building client environment for production...
+transforming...
+✓ 28 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.45 kB │ gzip:  0.32 kB
+dist/assets/index-Cv69b_6K.css    6.95 kB │ gzip:  1.82 kB
+dist/assets/index-DvC0TXTy.js   280.94 kB │ gzip: 79.06 kB
+
+✓ built in 81ms
+
+> local-academic-assessment@0.1.0 test
+> node --test
+...
+✔ unauthenticated requests to all TA quiz session endpoints return 401 Arabic JSON (114.504035ms)
+✔ normal runtime: session join, no answer keys, autosave, submit numeric score only, TA results (89.410728ms)
+✔ randomization differs per student/attempt and resume preserves original order and answers (89.683512ms)
+✔ expiry lazy grading, late edits, close auto-submits in-progress, and blocks new joins (78.389065ms)
+✔ failure cases: bad body/code/IDs, unauth student, device and IP locks, invalid answers (73.14298ms)
+✔ migration 006 upgrades existing Story 05 DB, is idempotent, and student ID edit cascades (49.536917ms)
+✔ quiz sessions require at least one question; IP toggle allows same-IP different-device (56.577005ms)
+...
+ℹ tests 49
+ℹ suites 0
+ℹ pass 49
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1160.693461
+```
+
+`node --test tests/quiz-runtime.test.js` repeated 10 times: `ℹ pass 7 ℹ fail 0` on every run (randomization stability check).
+
+Offline/Arabic-RTL bundle sanity check against `dist/`:
+```text
+html dir=rtl lang=ar: true
+external CDN URLs: false
+Arabic quiz labels: true
+LTR markers: true
+pagination labels: true
+```
+
+Note on verification fixes: `getSessionCounts` in `src/server/services/quiz-runtime.js` was corrected to map SQL snake_case totals to the camelCase fields used by `mapSession` (session attempt/status counts were otherwise always 0), and the randomization/expiry tests were corrected to compare option order for the same MCQ question across attempts and to pass the explicit device cookie for resume/submit.

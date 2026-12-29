@@ -258,7 +258,7 @@ function mapSession(row, counts = {}) {
 }
 
 function getSessionCounts(db, sessionId) {
-  return db
+  const row = db
     .prepare(
       `SELECT COUNT(*) AS attempt_count,
               SUM(CASE WHEN status = 'in_progress' THEN 1 ELSE 0 END) AS in_progress_count,
@@ -268,6 +268,12 @@ function getSessionCounts(db, sessionId) {
        WHERE session_id = ?`
     )
     .get(sessionId);
+  return {
+    attemptCount: row.attempt_count,
+    inProgressCount: row.in_progress_count,
+    submittedCount: row.submitted_count,
+    autoSubmittedCount: row.auto_submitted_count
+  };
 }
 
 function mapAttemptSummary(row) {
@@ -630,9 +636,9 @@ export function joinQuizSession(db, body, { deviceToken, clientIp }) {
         if (session.status !== 'open') {
           throw conflict(ERRORS.sessionClosed);
         }
-        return { attempt: loadAttemptView(db, attempt) };
+        return { attempt: loadAttemptView(db, attempt), created: false };
       }
-      return { result: mapResult(attempt) };
+      return { result: mapResult(attempt), created: false };
     }
 
     if (session.status !== 'open') {
@@ -685,7 +691,7 @@ export function joinQuizSession(db, body, { deviceToken, clientIp }) {
         );
       const attemptId = Number(result.lastInsertRowid);
       snapshotRandomizedQuestions(db, attemptId, session.quiz_id);
-      return { attempt: loadAttemptView(db, getAttemptRow(db, attemptId)) };
+      return { attempt: loadAttemptView(db, getAttemptRow(db, attemptId)), created: true };
     } catch (error) {
       const message = String(error?.message ?? '');
       if (message.includes('quiz_attempts.session_id, quiz_attempts.student_id')) {
