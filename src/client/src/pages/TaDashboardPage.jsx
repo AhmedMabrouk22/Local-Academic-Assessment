@@ -27,7 +27,11 @@ export default function TaDashboardPage({ navigate }) {
       }
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error(data?.error || 'تعذّر تنفيذ الطلب. حاول مرة أخرى.');
+        const err = new Error(data?.error || 'تعذّر تنفيذ الطلب. حاول مرة أخرى.');
+        if (Array.isArray(data?.details)) {
+          err.details = data.details;
+        }
+        throw err;
       }
       return data;
     },

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
+import { CsvImportControl } from './CsvControls.jsx';
 
 const EMPTY_FORM = { studentId: '', name: '', email: '' };
+const ROSTER_COLUMNS = 'student_id,name,email,course_code,group_code';
 
 export default function StudentsSection({ apiFetch }) {
   const [students, setStudents] = useState([]);
@@ -123,6 +125,14 @@ export default function StudentsSection({ apiFetch }) {
       </form>
 
       <p className="hint">تغيير رقم الطالب يحدّث تسجيلاته في جميع المقررات.</p>
+
+      <CsvImportControl
+        apiFetch={apiFetch}
+        endpoint="/students/import-csv"
+        title="استيراد قائمة الطلاب والتسجيلات"
+        columns={ROSTER_COLUMNS}
+        onSuccess={refresh}
+      />
 
       {loading ? (
         <p className="status status-loading" role="status">

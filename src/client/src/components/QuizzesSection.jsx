@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
+import { CsvImportControl } from './CsvControls.jsx';
+
+const QUESTION_COLUMNS = 'type,text,points,option_1,option_2,option_3,option_4,option_5,option_6,correct_option';
 
 function emptyMcqOptions() {
   return [
@@ -421,6 +424,16 @@ export default function QuizzesSection({ apiFetch }) {
                     {' — '}
                     عدد الأسئلة: <span dir="ltr" lang="en">{quizDetail.questions.length}</span>
                   </p>
+
+                  <CsvImportControl
+                    apiFetch={apiFetch}
+                    endpoint={`/quizzes/${selectedQuizId}/import-questions-csv`}
+                    title="استيراد أسئلة الاختبار (يستبدل الأسئلة الحالية)"
+                    columns={QUESTION_COLUMNS}
+                    onSuccess={async () => {
+                      await Promise.all([loadQuizDetail(selectedQuizId), loadQuizzes()]);
+                    }}
+                  />
 
                   {quizDetail.questions.length === 0 ? <p className="subtitle">لا توجد أسئلة بعد.</p> : (
                     <div className="stack">

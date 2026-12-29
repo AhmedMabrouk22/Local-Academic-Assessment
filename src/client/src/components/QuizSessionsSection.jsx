@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { downloadCsv } from './CsvControls.jsx';
 
 const POLL_MS = 4000;
 
@@ -141,6 +142,15 @@ export default function QuizSessionsSection({ apiFetch }) {
     }
   }
 
+  async function handleExport(sessionId) {
+    setError('');
+    try {
+      await downloadCsv(`/quiz-sessions/${sessionId}/export.csv`, `quiz-grades-session-${sessionId}.csv`);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
   return (
     <section className="card management-card" aria-labelledby="quiz-sessions-title">
       <h2 id="quiz-sessions-title">جلسات الاختبار</h2>
@@ -228,6 +238,7 @@ export default function QuizSessionsSection({ apiFetch }) {
                       <td dir="ltr" lang="en" className="ltr-cell">{session.attemptCount}</td>
                       <td className="actions-cell">
                         <button type="button" className="button button-secondary button-small" onClick={() => setSelectedSessionId(session.id)}>عرض</button>
+                        <button type="button" className="button button-secondary button-small" onClick={() => handleExport(session.id)}>تصدير CSV</button>
                         {session.status === 'open' ? (
                           <button type="button" className="button button-danger button-small" onClick={() => handleClose(session.id)} disabled={pending}>إغلاق</button>
                         ) : null}

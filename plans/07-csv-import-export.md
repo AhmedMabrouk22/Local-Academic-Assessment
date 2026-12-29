@@ -39,7 +39,7 @@ Let a TA import student rosters/enrollments and quiz questions from CSV (atomica
 | `src/server/routes/csv.js` | New | TA-protected CSV import/export endpoints |
 | `src/server/app.js` | Edit | Mount TA CSV router after auth guard |
 | `package.json` | Edit | Add new server files to lint/check chain |
-| `src/client/src/api.js` | Edit | Client helpers for CSV import/export requests |
+| `src/client/src/components/CsvControls.jsx` | New | Client helpers for CSV import control and export download |
 | `src/client/src/components/StudentsSection.jsx` | Edit | Roster CSV import control + result/error display |
 | `src/client/src/components/QuizzesSection.jsx` | Edit | Question CSV import control for selected quiz |
 | `src/client/src/components/AttendanceSection.jsx` | Edit | Export attendance CSV button for selected session |
