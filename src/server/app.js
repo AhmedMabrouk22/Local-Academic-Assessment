@@ -7,6 +7,8 @@ import { createAttendancePublicRouter } from './routes/attendance-public.js';
 import { createTaAttendanceRouter } from './routes/attendance.js';
 import { createTaProtectedRouter, createTaPublicAuthRouter } from './routes/auth.js';
 import { createTaManagementRouter } from './routes/management.js';
+import { createQuizPublicRouter } from './routes/quiz-public.js';
+import { createTaQuizRuntimeRouter } from './routes/quiz-runtime.js';
 import { createTaQuizzesRouter } from './routes/quizzes.js';
 
 export function createApp({ db, distDir, passwordVerifier }) {
@@ -43,6 +45,7 @@ export function createApp({ db, distDir, passwordVerifier }) {
 
   // Public student-facing endpoints (outside /api/ta).
   app.use('/api/attendance', createAttendancePublicRouter({ db }));
+  app.use('/api/quiz', createQuizPublicRouter({ db }));
 
   // Guard boundary: all TA management routers in Stories 03-07 must mount after this
   // line under /api/ta. Student-facing endpoints must mount outside /api/ta.
@@ -51,6 +54,7 @@ export function createApp({ db, distDir, passwordVerifier }) {
   app.use('/api/ta', createTaManagementRouter({ db }));
   app.use('/api/ta', createTaAttendanceRouter({ db }));
   app.use('/api/ta', createTaQuizzesRouter({ db }));
+  app.use('/api/ta', createTaQuizRuntimeRouter({ db }));
 
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'المسار المطلوب غير موجود.' });
