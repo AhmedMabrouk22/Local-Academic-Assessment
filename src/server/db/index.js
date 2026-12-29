@@ -122,6 +122,78 @@ const MIGRATIONS = [
       CREATE INDEX IF NOT EXISTS idx_quiz_options_question
         ON quiz_options (question_id, position);
     `
+  },
+  {
+    name: '006_quiz_runtime',
+    sql: `
+      CREATE TABLE IF NOT EXISTS quiz_sessions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        quiz_id INTEGER NOT NULL REFERENCES quizzes(id) ON UPDATE CASCADE ON DELETE RESTRICT,
+        course_id INTEGER NOT NULL REFERENCES courses(id) ON UPDATE CASCADE ON DELETE RESTRICT,
+        code TEXT NOT NULL,
+        duration_minutes INTEGER NOT NULL CHECK (duration_minutes BETWEEN 1 AND 300),
+        require_client_ip INTEGER NOT NULL DEFAULT 1 CHECK (require_client_ip IN (0, 1)),
+        status TEXT NOT NULL CHECK (status IN ('open', 'closed')),
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        closed_at TEXT
+      );
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_quiz_sessions_open_code
+        ON quiz_sessions (code)
+        WHERE status = 'open';
+      CREATE INDEX IF NOT EXISTS idx_quiz_sessions_quiz
+        ON quiz_sessions (quiz_id, id DESC);
+
+      CREATE TABLE IF NOT EXISTS quiz_attempts (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        session_id INTEGER NOT NULL REFERENCES quiz_sessions(id) ON UPDATE CASCADE ON DELETE RESTRICT,
+        quiz_id INTEGER NOT NULL REFERENCES quizzes(id) ON UPDATE CASCADE ON DELETE RESTRICT,
+        course_id INTEGER NOT NULL REFERENCES courses(id) ON UPDATE CASCADE ON DELETE RESTRICT,
+        student_id TEXT NOT NULL REFERENCES students(student_id) ON UPDATE CASCADE ON DELETE RESTRICT,
+        device_token_hash TEXT NOT NULL,
+        client_ip TEXT NOT NULL,
+        status TEXT NOT NULL CHECK (status IN ('in_progress', 'submitted', 'auto_submitted')),
+        started_at TEXT NOT NULL DEFAULT (datetime('now')),
+        deadline_at TEXT NOT NULL,
+        submitted_at TEXT,
+        score_earned INTEGER CHECK (score_earned >= 0),
+        score_total INTEGER CHECK (score_total >= 0),
+        UNIQUE (session_id, student_id),
+        UNIQUE (session_id, device_token_hash)
+      );
+      CREATE INDEX IF NOT EXISTS idx_quiz_attempts_session
+        ON quiz_attempts (session_id, id DESC);
+      CREATE INDEX IF NOT EXISTS idx_quiz_attempts_session_status
+        ON quiz_attempts (session_id, status);
+
+      CREATE TABLE IF NOT EXISTS quiz_attempt_questions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        attempt_id INTEGER NOT NULL REFERENCES quiz_attempts(id) ON UPDATE CASCADE ON DELETE CASCADE,
+        question_id INTEGER NOT NULL REFERENCES quiz_questions(id) ON UPDATE CASCADE ON DELETE RESTRICT,
+        position INTEGER NOT NULL CHECK (position >= 0),
+        UNIQUE (attempt_id, question_id),
+        UNIQUE (attempt_id, position)
+      );
+      CREATE INDEX IF NOT EXISTS idx_quiz_attempt_questions_attempt
+        ON quiz_attempt_questions (attempt_id, position);
+
+      CREATE TABLE IF NOT EXISTS quiz_attempt_options (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        attempt_question_id INTEGER NOT NULL REFERENCES quiz_attempt_questions(id) ON UPDATE CASCADE ON DELETE CASCADE,
+        option_id INTEGER NOT NULL REFERENCES quiz_options(id) ON UPDATE CASCADE ON DELETE RESTRICT,
+        position INTEGER NOT NULL CHECK (position >= 0),
+        UNIQUE (attempt_question_id, option_id),
+        UNIQUE (attempt_question_id, position)
+      );
+      CREATE INDEX IF NOT EXISTS idx_quiz_attempt_options_attempt_question
+        ON quiz_attempt_options (attempt_question_id, position);
+
+      CREATE TABLE IF NOT EXISTS quiz_attempt_answers (
+        attempt_question_id INTEGER PRIMARY KEY REFERENCES quiz_attempt_questions(id) ON UPDATE CASCADE ON DELETE CASCADE,
+        selected_option_id INTEGER REFERENCES quiz_options(id) ON UPDATE CASCADE ON DELETE RESTRICT,
+        selected_bool INTEGER CHECK (selected_bool IN (0, 1)),
+        CHECK (NOT (selected_option_id IS NOT NULL AND selected_bool IS NOT NULL))
+      );
+    `
   }
 ];
 
