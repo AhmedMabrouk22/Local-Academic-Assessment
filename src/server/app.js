@@ -10,6 +10,7 @@ import { createTaManagementRouter } from './routes/management.js';
 import { createQuizPublicRouter } from './routes/quiz-public.js';
 import { createTaQuizRuntimeRouter } from './routes/quiz-runtime.js';
 import { createTaQuizzesRouter } from './routes/quizzes.js';
+import { createTaCsvRouter } from './routes/csv.js';
 
 export function createApp({ db, distDir, passwordVerifier }) {
   if (!db) {
@@ -55,6 +56,7 @@ export function createApp({ db, distDir, passwordVerifier }) {
   app.use('/api/ta', createTaAttendanceRouter({ db }));
   app.use('/api/ta', createTaQuizzesRouter({ db }));
   app.use('/api/ta', createTaQuizRuntimeRouter({ db }));
+  app.use('/api/ta', createTaCsvRouter({ db }));
 
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'المسار المطلوب غير موجود.' });
@@ -93,7 +95,11 @@ export function createApp({ db, distDir, passwordVerifier }) {
     if (status >= 500) {
       console.error('Unhandled server error:', err);
     }
-    return res.status(status).json({ error: message });
+    const payload = { error: message };
+    if (!hideMessage && Array.isArray(err.details) && err.details.length > 0) {
+      payload.details = err.details;
+    }
+    return res.status(status).json(payload);
   });
 
   return app;
