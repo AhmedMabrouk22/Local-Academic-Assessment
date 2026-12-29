@@ -6,23 +6,23 @@ const MAX_NAME_LENGTH = 120;
 const MAX_EMAIL_LENGTH = 254;
 
 export const ERRORS = Object.freeze({
-  invalidBody: 'جسم الطلب يجب أن يكون كائنًا صالحًا.',
-  invalidId: 'معرّف غير صالح.',
-  invalidCode: 'رمز غير صالح.',
-  nameRequired: 'الاسم مطلوب.',
-  nameTooLong: 'الاسم طويل جدًا.',
-  invalidStudentId: 'رقم الطالب يجب أن يتكون من أرقام فقط.',
-  emailRequired: 'البريد الإلكتروني مطلوب.',
-  invalidEmail: 'صيغة البريد الإلكتروني غير صحيحة.',
-  duplicateCourseCode: 'رمز المقرر مستخدم بالفعل.',
-  duplicateGroupCode: 'رمز المجموعة مستخدم بالفعل في هذا المقرر.',
-  duplicateGroupName: 'اسم المجموعة مستخدم بالفعل في هذا المقرر.',
-  duplicateStudentId: 'رقم الطالب مسجل بالفعل.',
-  duplicateEmail: 'البريد الإلكتروني مسجل بالفعل.',
-  courseNotFound: 'المقرر غير موجود.',
-  groupNotFound: 'المجموعة غير موجودة.',
-  studentNotFound: 'الطالب غير موجود.',
-  groupCourseMismatch: 'المجموعة لا تنتمي إلى هذا المقرر.'
+  invalidBody: 'Request body must be a valid object.',
+  invalidId: 'Invalid ID.',
+  invalidCode: 'Invalid code.',
+  nameRequired: 'Name is required.',
+  nameTooLong: 'Name is too long.',
+  invalidStudentId: 'Student ID must contain digits only.',
+  emailRequired: 'Email is required.',
+  invalidEmail: 'Invalid email format.',
+  duplicateCourseCode: 'Course code is already in use.',
+  duplicateGroupCode: 'Group code is already in use in this course.',
+  duplicateGroupName: 'Group name is already in use in this course.',
+  duplicateStudentId: 'Student ID is already registered.',
+  duplicateEmail: 'Email is already registered.',
+  courseNotFound: 'Course not found.',
+  groupNotFound: 'Group not found.',
+  studentNotFound: 'Student not found.',
+  groupCourseMismatch: 'Group does not belong to this course.'
 });
 
 export class ManagementError extends Error {

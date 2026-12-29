@@ -96,7 +96,7 @@ export default function CoursesSection({ apiFetch }) {
 
   return (
     <section className="card management-card" aria-labelledby="courses-title">
-      <h2 id="courses-title">المقررات والمجموعات</h2>
+      <h2 id="courses-title">Courses & Groups</h2>
       {error ? (
         <p className="alert alert-error" role="alert">
           {error}
@@ -104,10 +104,10 @@ export default function CoursesSection({ apiFetch }) {
       ) : null}
 
       <form className="inline-form" onSubmit={handleAddCourse}>
-        <h3>إضافة مقرر</h3>
+        <h3>Add Course</h3>
         <div className="inline-fields">
           <div className="field">
-            <label htmlFor="course-code">رمز المقرر</label>
+            <label htmlFor="course-code">Course code</label>
             <input
               id="course-code"
               className="ltr-input"
@@ -120,7 +120,7 @@ export default function CoursesSection({ apiFetch }) {
             />
           </div>
           <div className="field">
-            <label htmlFor="course-name">اسم المقرر (بالإنجليزية)</label>
+            <label htmlFor="course-name">Course name (English)</label>
             <input
               id="course-name"
               className="ltr-input"
@@ -133,31 +133,31 @@ export default function CoursesSection({ apiFetch }) {
             />
           </div>
           <button type="submit" className="button button-primary" disabled={pending}>
-            إضافة مقرر
+            Add Course
           </button>
         </div>
       </form>
 
       {loading ? (
         <p className="status status-loading" role="status">
-          جاري تحميل المقررات...
+          Loading courses...
         </p>
       ) : null}
 
       {!loading && courses.length === 0 ? (
-        <p className="subtitle">لا توجد مقررات بعد. أضف مقررًا للبدء.</p>
+        <p className="subtitle">No courses yet. Add a course to get started.</p>
       ) : null}
 
       <div className="stack">
         {courses.map((course) => {
           const groupForm = groupForms[course.id] ?? { code: '', name: '' };
           return (
-            <section key={course.id} className="course-card" aria-label={`مقرر ${course.code}`}>
+            <section key={course.id} className="course-card" aria-label={`Course ${course.code}`}>
               {courseEdit?.id === course.id ? (
                 <form className="inline-form" onSubmit={(e) => handleSaveCourse(e, course.id)}>
                   <div className="inline-fields">
                     <div className="field">
-                      <label htmlFor={`course-code-${course.id}`}>رمز المقرر</label>
+                      <label htmlFor={`course-code-${course.id}`}>Course code</label>
                       <input
                         id={`course-code-${course.id}`}
                         className="ltr-input"
@@ -170,7 +170,7 @@ export default function CoursesSection({ apiFetch }) {
                       />
                     </div>
                     <div className="field">
-                      <label htmlFor={`course-name-${course.id}`}>اسم المقرر</label>
+                      <label htmlFor={`course-name-${course.id}`}>Course name</label>
                       <input
                         id={`course-name-${course.id}`}
                         className="ltr-input"
@@ -183,7 +183,7 @@ export default function CoursesSection({ apiFetch }) {
                       />
                     </div>
                     <button type="submit" className="button button-primary" disabled={pending}>
-                      حفظ
+                      Save
                     </button>
                     <button
                       type="button"
@@ -191,7 +191,7 @@ export default function CoursesSection({ apiFetch }) {
                       onClick={() => setCourseEdit(null)}
                       disabled={pending}
                     >
-                      إلغاء
+                      Cancel
                     </button>
                   </div>
                 </form>
@@ -208,7 +208,7 @@ export default function CoursesSection({ apiFetch }) {
                     onClick={() => setCourseEdit({ id: course.id, code: course.code, name: course.name })}
                     disabled={pending}
                   >
-                    تعديل
+                    Edit
                   </button>
                 </div>
               )}
@@ -217,16 +217,16 @@ export default function CoursesSection({ apiFetch }) {
                 <table className="data-table">
                   <thead>
                     <tr>
-                      <th>رمز المجموعة</th>
-                      <th>اسم المجموعة (بالإنجليزية)</th>
-                      <th>إجراء</th>
+                      <th>Group code</th>
+                      <th>Group name (English)</th>
+                      <th>Action</th>
                     </tr>
                   </thead>
                   <tbody>
                     {course.groups.length === 0 ? (
                       <tr>
                         <td colSpan={3} className="muted">
-                          لا توجد مجموعات في هذا المقرر.
+                          No groups in this course.
                         </td>
                       </tr>
                     ) : null}
@@ -238,7 +238,7 @@ export default function CoursesSection({ apiFetch }) {
                               className="ltr-input"
                               dir="ltr"
                               lang="en"
-                              aria-label="رمز المجموعة"
+                              aria-label="Group code"
                               value={groupEdit.code}
                               maxLength={32}
                               required
@@ -250,7 +250,7 @@ export default function CoursesSection({ apiFetch }) {
                               className="ltr-input"
                               dir="ltr"
                               lang="en"
-                              aria-label="اسم المجموعة"
+                              aria-label="Group name"
                               value={groupEdit.name}
                               maxLength={120}
                               required
@@ -265,7 +265,7 @@ export default function CoursesSection({ apiFetch }) {
                                 onClick={(e) => handleSaveGroup(e, group.id)}
                                 disabled={pending}
                               >
-                                حفظ
+                                Save
                               </button>
                               <button
                                 type="button"
@@ -273,7 +273,7 @@ export default function CoursesSection({ apiFetch }) {
                                 onClick={() => setGroupEdit(null)}
                                 disabled={pending}
                               >
-                                إلغاء
+                                Cancel
                               </button>
                             </div>
                           </td>
@@ -299,7 +299,7 @@ export default function CoursesSection({ apiFetch }) {
                               }
                               disabled={pending}
                             >
-                              تعديل
+                              Edit
                             </button>
                           </td>
                         </tr>
@@ -312,7 +312,7 @@ export default function CoursesSection({ apiFetch }) {
               <form className="inline-form" onSubmit={(e) => handleAddGroup(e, course.id)}>
                 <div className="inline-fields">
                   <div className="field">
-                    <label htmlFor={`group-code-${course.id}`}>رمز المجموعة</label>
+                    <label htmlFor={`group-code-${course.id}`}>Group code</label>
                     <input
                       id={`group-code-${course.id}`}
                       className="ltr-input"
@@ -325,7 +325,7 @@ export default function CoursesSection({ apiFetch }) {
                     />
                   </div>
                   <div className="field">
-                    <label htmlFor={`group-name-${course.id}`}>اسم المجموعة (بالإنجليزية)</label>
+                    <label htmlFor={`group-name-${course.id}`}>Group name (English)</label>
                     <input
                       id={`group-name-${course.id}`}
                       className="ltr-input"
@@ -338,7 +338,7 @@ export default function CoursesSection({ apiFetch }) {
                     />
                   </div>
                   <button type="submit" className="button button-primary" disabled={pending}>
-                    إضافة مجموعة
+                    Add Group
                   </button>
                 </div>
               </form>

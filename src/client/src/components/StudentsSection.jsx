@@ -69,7 +69,7 @@ export default function StudentsSection({ apiFetch }) {
 
   return (
     <section className="card management-card" aria-labelledby="students-title">
-      <h2 id="students-title">سجل الطلاب</h2>
+      <h2 id="students-title">Student Records</h2>
       {error ? (
         <p className="alert alert-error" role="alert">
           {error}
@@ -77,10 +77,10 @@ export default function StudentsSection({ apiFetch }) {
       ) : null}
 
       <form className="inline-form" onSubmit={handleAddStudent}>
-        <h3>إضافة طالب</h3>
+        <h3>Add Student</h3>
         <div className="inline-fields">
           <div className="field">
-            <label htmlFor="student-id">رقم الطالب</label>
+            <label htmlFor="student-id">Student ID</label>
             <input
               id="student-id"
               className="ltr-input"
@@ -95,7 +95,7 @@ export default function StudentsSection({ apiFetch }) {
             />
           </div>
           <div className="field">
-            <label htmlFor="student-name">الاسم</label>
+            <label htmlFor="student-name">Name</label>
             <input
               id="student-name"
               value={form.name}
@@ -105,7 +105,7 @@ export default function StudentsSection({ apiFetch }) {
             />
           </div>
           <div className="field">
-            <label htmlFor="student-email">البريد الإلكتروني</label>
+            <label htmlFor="student-email">Email</label>
             <input
               id="student-email"
               type="email"
@@ -119,29 +119,29 @@ export default function StudentsSection({ apiFetch }) {
             />
           </div>
           <button type="submit" className="button button-primary" disabled={pending}>
-            إضافة طالب
+            Add Student
           </button>
         </div>
       </form>
 
-      <p className="hint">تغيير رقم الطالب يحدّث تسجيلاته في جميع المقررات.</p>
+      <p className="hint">Changing a Student ID updates their enrollments across all courses.</p>
 
       <CsvImportControl
         apiFetch={apiFetch}
         endpoint="/students/import-csv"
-        title="استيراد قائمة الطلاب والتسجيلات"
+        title="Import student roster and enrollments"
         columns={ROSTER_COLUMNS}
         onSuccess={refresh}
       />
 
       {loading ? (
         <p className="status status-loading" role="status">
-          جاري تحميل الطلاب...
+          Loading students...
         </p>
       ) : null}
 
       {!loading && students.length === 0 ? (
-        <p className="subtitle">لا يوجد طلاب بعد. أضف طالبًا للبدء.</p>
+        <p className="subtitle">No students yet. Add a student to get started.</p>
       ) : null}
 
       {students.length > 0 ? (
@@ -149,11 +149,11 @@ export default function StudentsSection({ apiFetch }) {
           <table className="data-table">
             <thead>
               <tr>
-                <th>الاسم</th>
-                <th>رقم الطالب</th>
-                <th>البريد الإلكتروني</th>
-                <th>المقررات والمجموعات</th>
-                <th>إجراء</th>
+                <th>Name</th>
+                <th>Student ID</th>
+                <th>Email</th>
+                <th>Courses & Groups</th>
+                <th>Action</th>
               </tr>
             </thead>
             <tbody>
@@ -162,7 +162,7 @@ export default function StudentsSection({ apiFetch }) {
                   <tr key={student.studentId}>
                     <td>
                       <input
-                        aria-label="اسم الطالب"
+                        aria-label="Student name"
                         value={edit.name}
                         maxLength={120}
                         required
@@ -174,7 +174,7 @@ export default function StudentsSection({ apiFetch }) {
                         className="ltr-input"
                         dir="ltr"
                         lang="en"
-                        aria-label="رقم الطالب"
+                        aria-label="Student ID"
                         inputMode="numeric"
                         pattern="[0-9]*"
                         value={edit.studentId}
@@ -188,7 +188,7 @@ export default function StudentsSection({ apiFetch }) {
                         className="ltr-input"
                         dir="ltr"
                         lang="en"
-                        aria-label="البريد الإلكتروني"
+                        aria-label="Email"
                         type="email"
                         value={edit.email}
                         maxLength={254}
@@ -196,7 +196,7 @@ export default function StudentsSection({ apiFetch }) {
                         onChange={(e) => setEdit((s) => ({ ...s, email: e.target.value }))}
                       />
                     </td>
-                    <td className="muted">تُحدَّث بعد الحفظ</td>
+                    <td className="muted">Updated after saving</td>
                     <td>
                       <div className="row-actions">
                         <button
@@ -205,7 +205,7 @@ export default function StudentsSection({ apiFetch }) {
                           onClick={(e) => handleSaveStudent(e, student.studentId)}
                           disabled={pending}
                         >
-                          حفظ
+                          Save
                         </button>
                         <button
                           type="button"
@@ -213,7 +213,7 @@ export default function StudentsSection({ apiFetch }) {
                           onClick={() => setEdit(null)}
                           disabled={pending}
                         >
-                          إلغاء
+                          Cancel
                         </button>
                       </div>
                     </td>
@@ -233,7 +233,7 @@ export default function StudentsSection({ apiFetch }) {
                     </td>
                     <td>
                       {student.enrollments.length === 0 ? (
-                        <span className="muted">غير مسجّل</span>
+                        <span className="muted">Not enrolled</span>
                       ) : (
                         student.enrollments.map((enrollment) => (
                           <span
@@ -261,7 +261,7 @@ export default function StudentsSection({ apiFetch }) {
                         }
                         disabled={pending}
                       >
-                        تعديل
+                        Edit
                       </button>
                     </td>
                   </tr>

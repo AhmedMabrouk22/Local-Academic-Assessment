@@ -177,21 +177,21 @@ export default function AttendanceSection({ apiFetch }) {
 
   return (
     <section className="card management-card" aria-labelledby="attendance-title">
-      <h2 id="attendance-title">الحضور</h2>
+      <h2 id="attendance-title">Attendance</h2>
       {error ? <p className="alert alert-error" role="alert">{error}</p> : null}
-      {loading ? <p className="status status-loading" role="status">جاري تحميل بيانات الحضور...</p> : null}
+      {loading ? <p className="status status-loading" role="status">Loading attendance data...</p> : null}
 
       {!loading ? (
         <>
           <form className="inline-form" onSubmit={handleCreate}>
-            <h3>فتح جلسة حضور جديدة</h3>
+            <h3>Open a New Attendance Session</h3>
             {courses.length === 0 ? (
-              <p className="subtitle">أضف مقررًا ومجموعة أولًا.</p>
+              <p className="subtitle">Add a course and group first.</p>
             ) : (
               <>
                 <div className="inline-fields">
                   <div className="field">
-                    <label htmlFor="attendance-course">المقرر</label>
+                    <label htmlFor="attendance-course">Course</label>
                     <select id="attendance-course" className="ltr-input" dir="ltr" lang="en" value={form.courseId} onChange={handleCourseChange} required>
                       {courses.map((course) => (
                         <option key={course.id} value={String(course.id)} dir="ltr" lang="en">
@@ -201,7 +201,7 @@ export default function AttendanceSection({ apiFetch }) {
                     </select>
                   </div>
                   <div className="field">
-                    <label htmlFor="attendance-group">المجموعة</label>
+                    <label htmlFor="attendance-group">Group</label>
                     <select id="attendance-group" className="ltr-input" dir="ltr" lang="en" value={form.groupId} onChange={(e) => setForm((c) => ({ ...c, groupId: e.target.value }))} required>
                       {groups.map((group) => (
                         <option key={group.id} value={String(group.id)} dir="ltr" lang="en">
@@ -214,16 +214,16 @@ export default function AttendanceSection({ apiFetch }) {
                 <div className="checkbox-row">
                   <label className="checkbox-label">
                     <input type="checkbox" checked={form.allowCrossGroup} onChange={(e) => setForm((c) => ({ ...c, allowCrossGroup: e.target.checked }))} />
-                    السماح بالحضور من مجموعة أخرى في نفس المقرر
+                    Allow attendance from another group in the same course
                   </label>
                   <label className="checkbox-label">
                     <input type="checkbox" checked={form.requireClientIp} onChange={(e) => setForm((c) => ({ ...c, requireClientIp: e.target.checked }))} />
-                    تقييد الجهاز بعنوان IP (افتراضي)
+                    Lock device to client IP (default)
                   </label>
                 </div>
                 <div className="actions">
                   <button type="submit" className="button button-primary" disabled={pending || !form.courseId || !form.groupId}>
-                    {pending ? 'جاري الفتح...' : 'فتح جلسة حضور'}
+                    {pending ? 'Opening...' : 'Open Attendance Session'}
                   </button>
                 </div>
               </>
@@ -231,25 +231,25 @@ export default function AttendanceSection({ apiFetch }) {
           </form>
 
           <div className="section-header">
-            <h3>جلسات الحضور</h3>
+            <h3>Attendance Sessions</h3>
             <button type="button" className="button button-secondary button-small" onClick={() => loadSessions().catch((err) => setError(err.message))}>
-              تحديث
+              Refresh
             </button>
           </div>
 
-          {sessions.length === 0 ? <p className="subtitle">لا توجد جلسات حضور بعد.</p> : (
+          {sessions.length === 0 ? <p className="subtitle">No attendance sessions yet.</p> : (
             <div className="table-wrap">
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th>الرمز</th>
-                    <th>المقرر</th>
-                    <th>المجموعة</th>
-                    <th>الحالة</th>
-                    <th>عبر المجموعات</th>
-                    <th>قفل IP</th>
-                    <th>عدد الحضور</th>
-                    <th>إجراءات</th>
+                    <th>Code</th>
+                    <th>Course</th>
+                    <th>Group</th>
+                    <th>Status</th>
+                    <th>Cross-group</th>
+                    <th>IP Lock</th>
+                    <th>Check-ins</th>
+                    <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -258,17 +258,17 @@ export default function AttendanceSection({ apiFetch }) {
                       <td dir="ltr" lang="en" className="ltr-cell">{session.code}</td>
                       <td dir="ltr" lang="en" className="ltr-cell">{session.courseCode}</td>
                       <td dir="ltr" lang="en" className="ltr-cell">{session.groupCode}</td>
-                      <td>{session.status === 'open' ? <span className="badge badge-open">مفتوحة</span> : <span className="badge badge-closed">مغلقة</span>}</td>
-                      <td>{session.allowCrossGroup ? 'نعم' : 'لا'}</td>
-                      <td>{session.requireClientIp ? 'مفعّل' : 'غير مفعّل'}</td>
+                      <td>{session.status === 'open' ? <span className="badge badge-open">Open</span> : <span className="badge badge-closed">Closed</span>}</td>
+                      <td>{session.allowCrossGroup ? 'Yes' : 'No'}</td>
+                      <td>{session.requireClientIp ? 'Enabled' : 'Disabled'}</td>
                       <td dir="ltr" lang="en" className="ltr-cell">{session.checkinCount}</td>
                       <td className="actions-cell">
-                        <button type="button" className="button button-secondary button-small" onClick={() => setSelectedSessionId(session.id)}>عرض</button>
-                        <button type="button" className="button button-secondary button-small" onClick={() => handleExport(session.id)}>تصدير CSV</button>
+                        <button type="button" className="button button-secondary button-small" onClick={() => setSelectedSessionId(session.id)}>View</button>
+                        <button type="button" className="button button-secondary button-small" onClick={() => handleExport(session.id)}>Export CSV</button>
                         {session.status === 'open' ? (
-                          <button type="button" className="button button-danger button-small" onClick={() => handleClose(session.id)}>إغلاق</button>
+                          <button type="button" className="button button-danger button-small" onClick={() => handleClose(session.id)}>Close</button>
                         ) : (
-                          <button type="button" className="button button-primary button-small" onClick={() => handleReopen(session.id)}>إعادة فتح</button>
+                          <button type="button" className="button button-primary button-small" onClick={() => handleReopen(session.id)}>Reopen</button>
                         )}
                       </td>
                     </tr>
@@ -282,35 +282,35 @@ export default function AttendanceSection({ apiFetch }) {
             <div className="detail-card spaced">
               <div className="section-header">
                 <h3>
-                  سجل الحضور
+                  Attendance Log
                   {sessionDetail?.session ? (
                     <span dir="ltr" lang="en" className="inline-code"> ({sessionDetail.session.code})</span>
                   ) : null}
                 </h3>
                 <button type="button" className="button button-secondary button-small" onClick={() => loadSessionDetail(selectedSessionId).catch((err) => setDetailError(err.message))}>
-                  تحديث الآن
+                  Refresh Now
                 </button>
               </div>
               {detailError ? <p className="alert alert-error" role="alert">{detailError}</p> : null}
-              {detailLoading && !sessionDetail ? <p className="status status-loading" role="status">جاري تحميل السجل...</p> : null}
+              {detailLoading && !sessionDetail ? <p className="status status-loading" role="status">Loading log...</p> : null}
               {sessionDetail ? (
                 <>
                   <p className="subtitle">
-                    الحالة: {sessionDetail.session.status === 'open' ? 'مفتوحة' : 'مغلقة'}
+                    Status: {sessionDetail.session.status === 'open' ? 'Open' : 'Closed'}
                     {' — '}
-                    عدد الحضور: <span dir="ltr" lang="en">{sessionDetail.checkins.length}</span>
-                    {sessionDetail.session.status === 'open' ? ' — يتم التحديث تلقائيًا كل 4 ثوانٍ.' : ''}
+                    Check-ins: <span dir="ltr" lang="en">{sessionDetail.checkins.length}</span>
+                    {sessionDetail.session.status === 'open' ? ' — refreshes automatically every 4 seconds.' : ''}
                   </p>
-                  {sessionDetail.checkins.length === 0 ? <p className="subtitle">لا يوجد تسجيل حضور بعد.</p> : (
+                  {sessionDetail.checkins.length === 0 ? <p className="subtitle">No check-ins yet.</p> : (
                     <div className="table-wrap">
                       <table className="data-table">
                         <thead>
                           <tr>
-                            <th>رقم الطالب</th>
-                            <th>الاسم</th>
-                            <th>المجموعة المسجلة</th>
-                            <th>عبر مجموعة</th>
-                            <th>وقت التسجيل</th>
+                            <th>Student ID</th>
+                            <th>Name</th>
+                            <th>Assigned Group</th>
+                            <th>Cross-group</th>
+                            <th>Check-in time</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -319,7 +319,7 @@ export default function AttendanceSection({ apiFetch }) {
                               <td dir="ltr" lang="en" className="ltr-cell">{checkin.studentId}</td>
                               <td>{checkin.studentName}</td>
                               <td dir="ltr" lang="en" className="ltr-cell">{checkin.assignedGroupCode}</td>
-                              <td>{checkin.isCrossGroup ? <span className="badge badge-warning">نعم</span> : 'لا'}</td>
+                              <td>{checkin.isCrossGroup ? <span className="badge badge-warning">Yes</span> : 'No'}</td>
                               <td dir="ltr" lang="en" className="ltr-cell">{formatDateTime(checkin.checkedInAt)}</td>
                             </tr>
                           ))}

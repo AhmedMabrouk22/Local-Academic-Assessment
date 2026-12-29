@@ -9,7 +9,7 @@ import { createApp } from '../src/server/app.js';
 import { createPasswordVerifier } from '../src/server/services/auth.js';
 
 const TEST_PASSWORD = 'attendance-test-password';
-const UNAUTHORIZED_ERROR = 'غير مصرّح بالوصول. يرجى تسجيل الدخول.';
+const UNAUTHORIZED_ERROR = 'Unauthorized. Please sign in.';
 
 function createTempDir(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'laa-attendance-'));
@@ -105,7 +105,7 @@ function deviceCookieFrom(res) {
   return header.split(';')[0];
 }
 
-test('unauthenticated requests to all TA attendance endpoints return 401 Arabic JSON', async (t) => {
+test('unauthenticated requests to all TA attendance endpoints return 401 English JSON', async (t) => {
   const { baseUrl } = await startServer(t);
   const endpoints = [
     ['GET', '/attendance-sessions'],
@@ -183,31 +183,31 @@ test('failure cases: bad code, closed, not enrolled, cross-group disabled, inval
 
   const badCode = await request(baseUrl, 'POST', '/api/attendance/check-in', { body: { code: 'ZZZZ99', studentId: '20240001' } });
   assert.equal(badCode.status, 404);
-  assert.match(badCode.json.error, /رمز جلسة الحضور/);
+  assert.match(badCode.json.error, /attendance session code/);
 
   const badBody = await request(baseUrl, 'POST', '/api/attendance/check-in', { rawBody: '[]' });
   assert.equal(badBody.status, 400);
 
   const invalidStudent = await request(baseUrl, 'POST', '/api/attendance/check-in', { body: { code, studentId: 'abc' } });
   assert.equal(invalidStudent.status, 400);
-  assert.match(invalidStudent.json.error, /رقم الطالب/);
+  assert.match(invalidStudent.json.error, /Student ID/);
 
   const unknownStudent = await request(baseUrl, 'POST', '/api/attendance/check-in', { body: { code, studentId: '99999999' } });
   assert.equal(unknownStudent.status, 404);
-  assert.match(unknownStudent.json.error, /الطالب غير موجود/);
+  assert.match(unknownStudent.json.error, /Student not found/);
 
   // student in different group, cross-group disabled
   await taRequest(baseUrl, 'POST', '/students', { cookie, body: { studentId: '20240002', name: 'عمر علي', email: 'omar@example.edu' } });
   await taRequest(baseUrl, 'PUT', `/courses/${courseId}/enrollments`, { cookie, body: { studentId: '20240002', groupId: groupBId } });
   const crossDisabled = await request(baseUrl, 'POST', '/api/attendance/check-in', { body: { code, studentId: '20240002' } });
   assert.equal(crossDisabled.status, 409);
-  assert.match(crossDisabled.json.error, /مجموعة أخرى/);
+  assert.match(crossDisabled.json.error, /another group/);
 
   // not enrolled in course
   await taRequest(baseUrl, 'POST', '/students', { cookie, body: { studentId: '20240003', name: 'ليلى', email: 'laila@example.edu' } });
   const notEnrolled = await request(baseUrl, 'POST', '/api/attendance/check-in', { body: { code, studentId: '20240003' } });
   assert.equal(notEnrolled.status, 409);
-  assert.match(notEnrolled.json.error, /غير مسجل/);
+  assert.match(notEnrolled.json.error, /not enrolled/);
 
   // close then reject
   const closed = await taRequest(baseUrl, 'POST', `/attendance-sessions/${created.json.session.id}/close`, { cookie });
@@ -215,7 +215,7 @@ test('failure cases: bad code, closed, not enrolled, cross-group disabled, inval
   assert.equal(closed.json.session.status, 'closed');
   const closedCheckin = await request(baseUrl, 'POST', '/api/attendance/check-in', { body: { code, studentId: '20240001' } });
   assert.equal(closedCheckin.status, 409);
-  assert.match(closedCheckin.json.error, /مغلقة/);
+  assert.match(closedCheckin.json.error, /closed/);
 });
 
 test('duplicate student and duplicate device are rejected; IP rule follows session setting', async (t) => {
@@ -243,21 +243,21 @@ test('duplicate student and duplicate device are rejected; IP rule follows sessi
     body: { code: codeOn, studentId: '20240001' }
   });
   assert.equal(dupStudent.status, 409);
-  assert.match(dupStudent.json.error, /تم تسجيل حضور هذا الطالب/);
+  assert.match(dupStudent.json.error, /already checked in/);
 
   const dupDevice = await request(baseUrl, 'POST', '/api/attendance/check-in', {
     cookie: device1,
     body: { code: codeOn, studentId: '20240002' }
   });
   assert.equal(dupDevice.status, 409);
-  assert.match(dupDevice.json.error, /هذا الجهاز/);
+  assert.match(dupDevice.json.error, /This device/);
 
   const diffDeviceSameIp = await request(baseUrl, 'POST', '/api/attendance/check-in', {
     cookie: 'laa_device=' + 'a'.repeat(64),
     body: { code: codeOn, studentId: '20240002' }
   });
   assert.equal(diffDeviceSameIp.status, 409);
-  assert.match(diffDeviceSameIp.json.error, /هذا العنوان/);
+  assert.match(diffDeviceSameIp.json.error, /This IP address/);
 
   // IP enforcement OFF - different device from same IP is allowed.
   const sessionIpOff = await taRequest(baseUrl, 'POST', '/attendance-sessions', {
@@ -435,7 +435,7 @@ test('TA create-session validation rejects bad input and cross-course group mism
     body: { courseId, groupId: otherGroup.json.group.id, allowCrossGroup: false, requireClientIp: true }
   });
   assert.equal(mismatch.status, 400);
-  assert.match(mismatch.json.error, /لا تنتمي/);
+  assert.match(mismatch.json.error, /does not belong/);
 
   const badBool = await taRequest(baseUrl, 'POST', '/attendance-sessions', {
     cookie,

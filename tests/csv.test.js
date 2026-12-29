@@ -8,7 +8,7 @@ import { createApp } from '../src/server/app.js';
 import { createPasswordVerifier } from '../src/server/services/auth.js';
 
 const TEST_PASSWORD = 'csv-test-password';
-const UNAUTHORIZED_ERROR = 'غير مصرّح بالوصول. يرجى تسجيل الدخول.';
+const UNAUTHORIZED_ERROR = 'Unauthorized. Please sign in.';
 const ROSTER_HEADER = 'student_id,name,email,course_code,group_code';
 const QUESTION_HEADER = 'type,text,points,option_1,option_2,option_3,option_4,option_5,option_6,correct_option';
 
@@ -110,7 +110,7 @@ async function seedCourseGroup(ctx) {
   };
 }
 
-test('unauthenticated requests to all TA CSV endpoints return 401 Arabic JSON', async (t) => {
+test('unauthenticated requests to all TA CSV endpoints return 401 English JSON', async (t) => {
   const { baseUrl } = await startServer(t);
   const endpoints = [
     ['POST', '/students/import-csv'],
@@ -179,7 +179,7 @@ test('roster CSV import reports all row errors and writes nothing', async (t) =>
 
   const res = await taRequest(baseUrl, 'POST', '/students/import-csv', { cookie, body: { csv } });
   assert.equal(res.status, 400);
-  assert.match(res.json.error, /تعذر استيراد/);
+  assert.match(res.json.error, /Could not import/);
   assert.ok(Array.isArray(res.json.details));
   assert.equal(res.json.details.length, 4);
   assert.deepEqual(res.json.details.map((d) => d.row), [2, 3, 4, 6]);
@@ -219,7 +219,7 @@ test('roster CSV rejects missing/invalid headers, duplicate enrollment, and mism
     body: { csv: `${ROSTER_HEADER}\n2,B,a@example.com,CS101,A` }
   });
   assert.equal(conflict.status, 400);
-  assert.match(conflict.json.details[0].message, /مسجل بالفعل لطالب آخر/);
+  assert.match(conflict.json.details[0].message, /already registered to another student/);
 });
 
 test('question CSV import replaces all questions in row order with MCQ and True/False', async (t) => {

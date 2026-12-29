@@ -20,7 +20,7 @@ import {
 import { createRequireTaAuth, parseCookies } from '../src/server/middleware/auth.js';
 import { createApp } from '../src/server/app.js';
 
-const GUARD_401_BODY = { error: 'غير مصرّح بالوصول. يرجى تسجيل الدخول.' };
+const GUARD_401_BODY = { error: 'Unauthorized. Please sign in.' };
 const TEST_PASSWORD = 'auth-unit-test-password-123';
 
 function createTempDir(t) {
@@ -197,7 +197,7 @@ test('createRequireTaAuth guards all HTTP methods, attaches session, and forward
 
   const baseUrl = await startServer(t, app);
 
-  // Unauthenticated requests fail with Arabic 401 JSON (never HTML or 500).
+  // Unauthenticated requests fail with English 401 JSON (never HTML or 500).
   for (const [method, path] of [
     ['GET', '/api/ta/session'],
     ['POST', '/api/ta/session'],
@@ -273,7 +273,7 @@ function createDistFixture(baseDir) {
   fs.mkdirSync(distDir, { recursive: true });
   fs.writeFileSync(
     path.join(distDir, 'index.html'),
-    '<!doctype html><html lang="ar" dir="rtl"><body><div id="root"></div></body></html>'
+    '<!doctype html><html lang="en" dir="ltr"><body><div id="root"></div></body></html>'
   );
   return distDir;
 }
@@ -349,7 +349,7 @@ test('full app login, guarded session, and logout set/clear cookies and revoke s
   assert.deepEqual(await replayRes.json(), GUARD_401_BODY);
 });
 
-test('full app rejects bad credentials, guards /api/ta namespace, and returns Arabic errors', async (t) => {
+test('full app rejects bad credentials, guards /api/ta namespace, and returns English errors', async (t) => {
   const tempDir = createTempDir(t);
   const db = initDb(path.join(tempDir, 'errors.db'));
   t.after(() => db.close());
@@ -373,12 +373,12 @@ test('full app rejects bad credentials, guards /api/ta namespace, and returns Ar
     });
     assert.equal(res.status, 401);
     assert.match(res.headers.get('content-type') ?? '', /application\/json/);
-    assert.deepEqual(await res.json(), { error: 'كلمة المرور غير صحيحة.' });
+    assert.deepEqual(await res.json(), { error: 'Incorrect password.' });
     assert.equal(res.headers.get('set-cookie'), null);
   }
   assert.equal(db.prepare('SELECT COUNT(*) AS count FROM ta_sessions').get().count, 0);
 
-  // Malformed JSON returns 400 Arabic JSON.
+  // Malformed JSON returns 400 English JSON.
   const badJsonRes = await fetch(`${baseUrl}/api/ta/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -386,7 +386,7 @@ test('full app rejects bad credentials, guards /api/ta namespace, and returns Ar
   });
   assert.equal(badJsonRes.status, 400);
   assert.match(badJsonRes.headers.get('content-type') ?? '', /application\/json/);
-  assert.deepEqual(await badJsonRes.json(), { error: 'جسم الطلب ليس بصيغة JSON صالحة.' });
+  assert.deepEqual(await badJsonRes.json(), { error: 'Request body is not valid JSON.' });
 
   // Guarded namespace rejects unauthenticated requests (including unknown future TA paths).
   for (const urlPath of ['/api/ta/session', '/api/ta/courses', '/api/ta/nonexistent']) {
@@ -401,10 +401,10 @@ test('full app rejects bad credentials, guards /api/ta namespace, and returns Ar
     const res = await fetch(`${baseUrl}${urlPath}`);
     assert.equal(res.status, 404);
     assert.match(res.headers.get('content-type') ?? '', /application\/json/);
-    assert.deepEqual(await res.json(), { error: 'المسار المطلوب غير موجود.' });
+    assert.deepEqual(await res.json(), { error: 'Requested route not found.' });
   }
 
-  // Authenticated unknown /api/ta path falls through guard to Arabic 404 JSON.
+  // Authenticated unknown /api/ta path falls through guard to English 404 JSON.
   const loginRes = await postLogin(baseUrl, ROUTE_TEST_PASSWORD);
   const cookiePair = loginRes.headers.get('set-cookie').split(';')[0];
   const authedMissingRes = await fetch(`${baseUrl}/api/ta/nope`, {
@@ -413,7 +413,7 @@ test('full app rejects bad credentials, guards /api/ta namespace, and returns Ar
   assert.equal(authedMissingRes.status, 404);
   assert.match(authedMissingRes.headers.get('content-type') ?? '', /application\/json/);
   assert.doesNotMatch(authedMissingRes.headers.get('content-type') ?? '', /text\/html/);
-  assert.deepEqual(await authedMissingRes.json(), { error: 'المسار المطلوب غير موجود.' });
+  assert.deepEqual(await authedMissingRes.json(), { error: 'Requested route not found.' });
 
   // Idempotent logout without a cookie and with an invalid cookie both return 200 and clear cookie.
   for (const cookieHeader of [undefined, 'ta_session=invalid']) {
@@ -434,7 +434,7 @@ test('full app rejects bad credentials, guards /api/ta namespace, and returns Ar
     assert.match(await res.text(), /id="root"/);
   }
 
-  // Missing client build returns Arabic 404 JSON.
+  // Missing client build returns English 404 JSON.
   const tempDir2 = fs.mkdtempSync(path.join(os.tmpdir(), 'laa-auth-nobuild-'));
   t.after(() => fs.rmSync(tempDir2, { recursive: true, force: true }));
   const missingBuildBaseUrl = await startServer(
@@ -448,7 +448,7 @@ test('full app rejects bad credentials, guards /api/ta namespace, and returns Ar
   const missingBuildRes = await fetch(`${missingBuildBaseUrl}/`);
   assert.equal(missingBuildRes.status, 404);
   assert.deepEqual(await missingBuildRes.json(), {
-    error: 'ملفات الواجهة غير موجودة. يرجى تشغيل npm run build.'
+    error: 'UI build files are missing. Run npm run build.'
   });
 });
 
@@ -475,7 +475,7 @@ async function getSessionWithCookie(baseUrl, cookiePair) {
   });
 }
 
-test('full app rejects forged, wrong-name, malformed, and revoked cookies with 401 Arabic JSON', async (t) => {
+test('full app rejects forged, wrong-name, malformed, and revoked cookies with 401 English JSON', async (t) => {
   const tempDir = createTempDir(t);
   const db = initDb(path.join(tempDir, 'cookie-matrix.db'));
   t.after(() => db.close());

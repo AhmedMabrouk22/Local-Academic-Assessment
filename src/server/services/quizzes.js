@@ -10,26 +10,26 @@ const MIN_OPTIONS = 2;
 const MAX_OPTIONS = 6;
 
 export const ERRORS = Object.freeze({
-  invalidBody: 'جسم الطلب يجب أن يكون كائنًا صالحًا.',
-  invalidId: 'معرّف غير صالح.',
-  invalidTitle: 'عنوان الاختبار مطلوب.',
-  titleTooLong: 'عنوان الاختبار طويل جدًا.',
-  invalidDuration: 'مدة الاختبار يجب أن تكون رقمًا صحيحًا بين 1 و300 دقيقة.',
-  invalidPoints: 'درجة السؤال يجب أن تكون رقمًا صحيحًا بين 1 و100.',
-  invalidQuestionType: 'نوع السؤال غير صالح.',
-  invalidQuestionText: 'نص السؤال مطلوب.',
-  questionTextTooLong: 'نص السؤال طويل جدًا.',
-  invalidOptionText: 'نص الخيار مطلوب.',
-  optionTextTooLong: 'نص الخيار طويل جدًا.',
-  invalidCorrectAnswer: 'الإجابة الصحيحة غير صالحة.',
-  invalidOptions: 'خيارات سؤال الاختيار من متعدد غير صالحة.',
-  optionsCount: 'سؤال الاختيار من متعدد يجب أن يحتوي على خيارين إلى 6 خيارات.',
-  mcqOneCorrect: 'سؤال الاختيار من متعدد يجب أن يحتوي على إجابة صحيحة واحدة فقط.',
-  tfNoOptions: 'سؤال الصح/الخطأ لا يقبل خيارات.',
-  courseNotFound: 'المقرر غير موجود.',
-  quizNotFound: 'الاختبار غير موجود.',
-  questionNotFound: 'السؤال غير موجود.',
-  quizHasSessions: 'لا يمكن تعديل هذا الاختبار أو أسئلته لأنه يحتوي على جلسات اختبار.'
+  invalidBody: 'Request body must be a valid object.',
+  invalidId: 'Invalid ID.',
+  invalidTitle: 'Quiz title is required.',
+  titleTooLong: 'Quiz title is too long.',
+  invalidDuration: 'Quiz duration must be an integer between 1 and 300 minutes.',
+  invalidPoints: 'Question points must be an integer between 1 and 100.',
+  invalidQuestionType: 'Invalid question type.',
+  invalidQuestionText: 'Question text is required.',
+  questionTextTooLong: 'Question text is too long.',
+  invalidOptionText: 'Option text is required.',
+  optionTextTooLong: 'Option text is too long.',
+  invalidCorrectAnswer: 'Invalid correct answer.',
+  invalidOptions: 'Invalid MCQ options.',
+  optionsCount: 'MCQ questions must have between 2 and 6 options.',
+  mcqOneCorrect: 'MCQ questions must have exactly one correct answer.',
+  tfNoOptions: 'True/false questions do not accept options.',
+  courseNotFound: 'Course not found.',
+  quizNotFound: 'Quiz not found.',
+  questionNotFound: 'Question not found.',
+  quizHasSessions: 'This quiz or its questions cannot be modified because it has quiz sessions.'
 });
 
 export class QuizzesError extends Error {

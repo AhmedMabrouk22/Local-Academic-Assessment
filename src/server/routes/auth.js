@@ -8,7 +8,7 @@ import {
   deleteSession
 } from '../services/auth.js';
 
-const INVALID_PASSWORD_MESSAGE = 'كلمة المرور غير صحيحة.';
+const INVALID_PASSWORD_MESSAGE = 'Incorrect password.';
 
 export function createTaPublicAuthRouter({ db, passwordVerifier }) {
   if (!db || typeof db.prepare !== 'function') {

@@ -14,32 +14,32 @@ const STUDENT_ID_PATTERN = /^[0-9]{1,32}$/;
 const MAX_GENERATION_ATTEMPTS = 10;
 
 export const ERRORS = Object.freeze({
-  invalidBody: 'جسم الطلب يجب أن يكون كائنًا صالحًا.',
-  invalidId: 'معرّف غير صالح.',
-  invalidBoolean: 'قيمة غير صالحة.',
-  invalidCode: 'رمز الاختبار غير صالح.',
-  invalidStudentId: 'رقم الطالب يجب أن يتكون من أرقام فقط.',
-  quizNotFound: 'الاختبار غير موجود.',
-  quizHasNoQuestions: 'لا يمكن فتح جلسة لاختبار لا يحتوي على أسئلة.',
-  sessionNotFound: 'جلسة الاختبار غير موجودة.',
-  sessionCodeNotFound: 'رمز جلسة الاختبار غير صحيح.',
-  sessionClosed: 'جلسة الاختبار مغلقة.',
-  couldNotGenerateCode: 'تعذّر إنشاء رمز جلسة فريد. حاول مرة أخرى.',
-  studentNotFound: 'الطالب غير موجود.',
-  studentNotEnrolled: 'الطالب غير مسجل في هذا المقرر.',
-  alreadyAttempted: 'لقد أجبت عن هذا الاختبار بالفعل في هذه الجلسة.',
-  deviceAlreadyUsed: 'تم استخدام هذا الجهاز للإجابة عن هذا الاختبار في هذه الجلسة بالفعل.',
-  ipAlreadyUsed: 'تم استخدام هذا العنوان للإجابة عن هذا الاختبار في هذه الجلسة بالفعل.',
-  attemptNotFound: 'محاولة الاختبار غير موجودة.',
-  deviceMismatch: 'هذه المحاولة مرتبطة بجهاز آخر.',
-  attemptExpired: 'انتهى وقت الاختبار وتم تصحيح المحاولة تلقائيًا.',
-  attemptAlreadyGraded: 'تم تصحيح هذه المحاولة بالفعل.',
-  invalidAnswers: 'الإجابات غير صالحة.',
-  invalidAnswer: 'إجابة غير صالحة.',
-  invalidQuestionId: 'معرّف السؤال غير صالح.',
-  invalidOptionId: 'معرّف الخيار غير صالح.',
-  invalidSelectedBool: 'قيمة إجابة الصح/الخطأ غير صالحة.',
-  duplicateQuestionAnswer: 'تكرر سؤال واحد في الإجابات.'
+  invalidBody: 'Request body must be a valid object.',
+  invalidId: 'Invalid ID.',
+  invalidBoolean: 'Invalid value.',
+  invalidCode: 'Invalid quiz code.',
+  invalidStudentId: 'Student ID must contain digits only.',
+  quizNotFound: 'Quiz not found.',
+  quizHasNoQuestions: 'Cannot open a session for a quiz with no questions.',
+  sessionNotFound: 'Quiz session not found.',
+  sessionCodeNotFound: 'Invalid quiz session code.',
+  sessionClosed: 'Quiz session is closed.',
+  couldNotGenerateCode: 'Could not generate a unique session code. Try again.',
+  studentNotFound: 'Student not found.',
+  studentNotEnrolled: 'Student is not enrolled in this course.',
+  alreadyAttempted: 'You have already taken this quiz in this session.',
+  deviceAlreadyUsed: 'This device has already been used to take this quiz in this session.',
+  ipAlreadyUsed: 'This IP address has already been used to take this quiz in this session.',
+  attemptNotFound: 'Quiz attempt not found.',
+  deviceMismatch: 'This attempt is linked to a different device.',
+  attemptExpired: 'Quiz time has expired and the attempt was graded automatically.',
+  attemptAlreadyGraded: 'This attempt has already been graded.',
+  invalidAnswers: 'Invalid answers.',
+  invalidAnswer: 'Invalid answer.',
+  invalidQuestionId: 'Invalid question ID.',
+  invalidOptionId: 'Invalid option ID.',
+  invalidSelectedBool: 'Invalid true/false answer value.',
+  duplicateQuestionAnswer: 'A question appears more than once in the answers.'
 });
 
 export class QuizRuntimeError extends Error {
@@ -144,11 +144,11 @@ function validateSessionCode(value) {
 
 function validateDeviceToken(deviceToken) {
   if (typeof deviceToken !== 'string' || !deviceToken.trim()) {
-    throw badRequest('معرّف الجهاز غير صالح.');
+    throw badRequest('Invalid device ID.');
   }
   const trimmed = deviceToken.trim();
   if (!/^[a-f0-9]{64}$/i.test(trimmed)) {
-    throw badRequest('معرّف الجهاز غير صالح.');
+    throw badRequest('Invalid device ID.');
   }
   return trimmed;
 }

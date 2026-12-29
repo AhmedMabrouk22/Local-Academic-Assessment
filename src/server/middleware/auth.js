@@ -40,7 +40,7 @@ export function createRequireTaAuth({ db }) {
       const session = token ? findValidSession(db, token) : null;
 
       if (!session) {
-        return res.status(401).json({ error: 'غير مصرّح بالوصول. يرجى تسجيل الدخول.' });
+        return res.status(401).json({ error: 'Unauthorized. Please sign in.' });
       }
 
       req.taSession = session;

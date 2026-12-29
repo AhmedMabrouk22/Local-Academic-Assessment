@@ -9,7 +9,7 @@ import { createApp } from '../src/server/app.js';
 import { createPasswordVerifier } from '../src/server/services/auth.js';
 
 const TEST_PASSWORD = 'quizzes-test-password';
-const UNAUTHORIZED_ERROR = 'غير مصرّح بالوصول. يرجى تسجيل الدخول.';
+const UNAUTHORIZED_ERROR = 'Unauthorized. Please sign in.';
 
 function createTempDir(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'laa-quizzes-'));
@@ -103,7 +103,7 @@ const VALID_TF = {
   correctBool: true
 };
 
-test('unauthenticated requests to all TA quiz endpoints return 401 Arabic JSON', async (t) => {
+test('unauthenticated requests to all TA quiz endpoints return 401 English JSON', async (t) => {
   const { baseUrl } = await startServer(t);
   const endpoints = [
     ['GET', '/quizzes'],
@@ -224,7 +224,7 @@ test('normal quiz authoring flow: create/edit/delete quiz and MCQ/TF questions',
   assert.deepEqual(listAfter.json.quizzes, []);
 });
 
-test('quiz validation failures return Arabic 4xx and do not create partial data', async (t) => {
+test('quiz validation failures return English 4xx and do not create partial data', async (t) => {
   const ctx = await startServer(t);
   const { baseUrl, cookie } = ctx;
   const { courseId } = await seedCourse(ctx);
@@ -327,7 +327,7 @@ test('quiz and question edits/deletes are blocked once a quiz session exists', a
   for (const [method, apiPath, body] of cases) {
     const res = await taRequest(baseUrl, method, apiPath, { cookie, body });
     assert.equal(res.status, 409, `${method} ${apiPath}`);
-    assert.match(res.json.error, /جلسات اختبار/);
+    assert.match(res.json.error, /quiz sessions/);
   }
 
   const detail = await taRequest(baseUrl, 'GET', `/quizzes/${quizId}`, { cookie });

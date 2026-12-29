@@ -20,7 +20,7 @@ College TAs running lab sessions across ~30 lab PCs in multi-group courses need 
 - **M6:** Randomize question order and option order per quiz attempt, and display only the instant numeric score upon submission (no right/wrong answer breakdown).
 - **M7:** CSV import (student rosters and quiz questions) and CSV export (attendance sheets and quiz grades).
 - **M8:** Lightweight Node.js web app hosted on a Linux laptop and accessible over the LAN by ~30 concurrent lab PCs.
-- **M9:** Arabic (`lang="ar"`, `dir="rtl"`) interface for all application UI and user-facing messages; English (`lang="en"`, `dir="ltr"`) for quiz questions, MCQ options, and True/False labels (`True` / `False`).
+- **M9:** English (`lang="en"`, `dir="ltr"`) interface for all application UI and user-facing messages, including API error messages; quiz questions, MCQ options, and True/False labels (`True` / `False`) are also English (`lang="en"`, `dir="ltr"`). (Supersedes the Arabic RTL M9 for Stories 01–08 from Story 09 onward.)
 
 ## 4. Out of Scope (Not Building Now)
 - Multiple TA accounts / per-course permissions (single TA for MVP).
@@ -68,5 +68,5 @@ College TAs running lab sessions across ~30 lab PCs in multi-group courses need 
 - `Assumption:` CSV import covers student rosters and quiz questions (MCQ and true/false), and CSV export covers attendance sheets and quiz grades; exact column formats will be defined during story planning.
 - `Assumption:` Data is persisted locally in a single-file database (e.g., SQLite) so records survive restarts.
 - `Assumption:` Only synthetic/dummy student data will be used in code, tests, and demos; real student records stay out of git.
-- `Assumption:` Standard Western digits (`0-9`) are used for IDs, codes, timers, and numeric scores; identifiers (Student ID, email, session/quiz code, timer, score) render with `dir="ltr"`; Arabic UI uses offline Linux system fonts (no external font CDN).
-- `Assumption:` Starting in Story 02, user-facing API error messages are returned in Arabic, while CSV column headers stay in English (exports include a UTF-8 BOM so Excel displays Arabic student names correctly).
+- `Assumption:` Standard Western digits (`0-9`) are used for IDs, codes, timers, and numeric scores; timers and scores render `dir="ltr"`. English UI uses offline Linux system fonts only (no external font CDN).
+- `Assumption:` Starting in Story 09, user-facing API error messages are returned in English (superseding the earlier Arabic API error assumption for Stories 02–08). CSV column headers stay in English and exports include a UTF-8 BOM so Excel displays non-ASCII student names correctly.

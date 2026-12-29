@@ -9,7 +9,7 @@ import { createApp } from '../src/server/app.js';
 import { createPasswordVerifier } from '../src/server/services/auth.js';
 
 const TEST_PASSWORD = 'quiz-runtime-test-password';
-const UNAUTHORIZED_ERROR = 'غير مصرّح بالوصول. يرجى تسجيل الدخول.';
+const UNAUTHORIZED_ERROR = 'Unauthorized. Please sign in.';
 
 function createTempDir(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'laa-quiz-runtime-'));
@@ -159,7 +159,7 @@ function assertNoAnswerKeys(attempt) {
   assert.equal(serialized.includes('scoreEarned'), false);
 }
 
-test('unauthenticated requests to all TA quiz session endpoints return 401 Arabic JSON', async (t) => {
+test('unauthenticated requests to all TA quiz session endpoints return 401 English JSON', async (t) => {
   const { baseUrl } = await startServer(t);
   const endpoints = [
     ['GET', '/quiz-sessions'],
@@ -385,7 +385,7 @@ test('expiry lazy grading, late edits, close auto-submits in-progress, and block
     body: { answers: [] }
   });
   assert.equal(lateSave.status, 409);
-  assert.match(lateSave.json.error, /انتهى وقت الاختبار/);
+  assert.match(lateSave.json.error, /Quiz time has expired/);
   const expiredResult = await request(baseUrl, 'POST', `/api/quiz/attempts/${j1.json.attempt.attemptId}/submit`, {
     cookie: deviceCookieFrom(j1),
     body: {}
@@ -407,7 +407,7 @@ test('expiry lazy grading, late edits, close auto-submits in-progress, and block
     body: { code, studentId: '20240003' }
   });
   assert.equal(blockedJoin.status, 409);
-  assert.match(blockedJoin.json.error, /مغلقة/);
+  assert.match(blockedJoin.json.error, /closed/);
 
   const j2Rejoin = await request(baseUrl, 'POST', '/api/quiz/join', {
     cookie: j2Device,
@@ -467,7 +467,7 @@ test('failure cases: bad body/code/IDs, unauth student, device and IP locks, inv
     body: { code, studentId: '20249999' }
   });
   assert.equal(joinNotEnrolled.status, 409);
-  assert.match(joinNotEnrolled.json.error, /غير مسجل/);
+  assert.match(joinNotEnrolled.json.error, /not enrolled/);
 
   const j1 = await request(baseUrl, 'POST', '/api/quiz/join', {
     body: { code, studentId: '20240001' }
@@ -481,28 +481,28 @@ test('failure cases: bad body/code/IDs, unauth student, device and IP locks, inv
     body: { code, studentId: '20240001' }
   });
   assert.equal(dupStudent.status, 409);
-  assert.match(dupStudent.json.error, /جهاز آخر/);
+  assert.match(dupStudent.json.error, /different device/);
 
   const dupDevice = await request(baseUrl, 'POST', '/api/quiz/join', {
     cookie: device1,
     body: { code, studentId: '20240002' }
   });
   assert.equal(dupDevice.status, 409);
-  assert.match(dupDevice.json.error, /هذا الجهاز/);
+  assert.match(dupDevice.json.error, /This device/);
 
   const dupIp = await request(baseUrl, 'POST', '/api/quiz/join', {
     cookie: 'laa_device=' + '1'.repeat(64),
     body: { code, studentId: '20240002' }
   });
   assert.equal(dupIp.status, 409);
-  assert.match(dupIp.json.error, /هذا العنوان/);
+  assert.match(dupIp.json.error, /This IP address/);
 
   const wrongDeviceSave = await request(baseUrl, 'PATCH', `/api/quiz/attempts/${attemptId}/answers`, {
     cookie: 'laa_device=' + '2'.repeat(64),
     body: { answers: [] }
   });
   assert.equal(wrongDeviceSave.status, 409);
-  assert.match(wrongDeviceSave.json.error, /جهاز آخر/);
+  assert.match(wrongDeviceSave.json.error, /different device/);
 
   const question = j1.json.attempt.questions[0];
   const wrongOption = await request(baseUrl, 'PATCH', `/api/quiz/attempts/${attemptId}/answers`, {
@@ -613,7 +613,7 @@ test('quiz sessions require at least one question; IP toggle allows same-IP diff
     body: { quizId: emptyQuiz.json.quiz.id, requireClientIp: false }
   });
   assert.equal(rejected.status, 400);
-  assert.match(rejected.json.error, /أسئلة/);
+  assert.match(rejected.json.error, /questions/);
 
   const created = await taRequest(baseUrl, 'POST', '/quiz-sessions', {
     cookie,

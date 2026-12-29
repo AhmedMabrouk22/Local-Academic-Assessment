@@ -82,7 +82,7 @@ export default function EnrollmentsSection({ apiFetch }) {
 
   return (
     <section className="card management-card" aria-labelledby="enrollments-title">
-      <h2 id="enrollments-title">تسجيل الطلاب في المجموعات</h2>
+      <h2 id="enrollments-title">Student Group Enrollments</h2>
       {error ? (
         <p className="alert alert-error" role="alert">
           {error}
@@ -91,12 +91,12 @@ export default function EnrollmentsSection({ apiFetch }) {
 
       {loading ? (
         <p className="status status-loading" role="status">
-          جاري تحميل البيانات...
+          Loading data...
         </p>
       ) : null}
 
       {!loading && courses.length === 0 ? (
-        <p className="subtitle">أضف مقررًا ومجموعات وطلابًا قبل تسجيل الطلاب.</p>
+        <p className="subtitle">Add a course, groups, and students before assigning enrollments.</p>
       ) : null}
 
       {courses.length > 0 ? (
@@ -104,7 +104,7 @@ export default function EnrollmentsSection({ apiFetch }) {
           <form className="inline-form" onSubmit={handleSubmit}>
             <div className="inline-fields">
               <div className="field">
-                <label htmlFor="enrollment-course">المقرر</label>
+                <label htmlFor="enrollment-course">Course</label>
                 <select
                   id="enrollment-course"
                   dir="ltr"
@@ -122,7 +122,7 @@ export default function EnrollmentsSection({ apiFetch }) {
                 </select>
               </div>
               <div className="field">
-                <label htmlFor="enrollment-student">الطالب</label>
+                <label htmlFor="enrollment-student">Student</label>
                 <select
                   id="enrollment-student"
                   dir="auto"
@@ -130,7 +130,7 @@ export default function EnrollmentsSection({ apiFetch }) {
                   onChange={(e) => setForm((f) => ({ ...f, studentId: e.target.value }))}
                   required
                 >
-                  <option value="">اختر طالبًا</option>
+                  <option value="">Select a student</option>
                   {students.map((student) => (
                     <option key={student.studentId} value={student.studentId}>
                       {student.name} ({student.studentId})
@@ -139,7 +139,7 @@ export default function EnrollmentsSection({ apiFetch }) {
                 </select>
               </div>
               <div className="field">
-                <label htmlFor="enrollment-group">المجموعة</label>
+                <label htmlFor="enrollment-group">Group</label>
                 <select
                   id="enrollment-group"
                   className="ltr-input"
@@ -161,29 +161,29 @@ export default function EnrollmentsSection({ apiFetch }) {
                 className="button button-primary"
                 disabled={pending || students.length === 0 || (data?.groups.length ?? 0) === 0}
               >
-                تسجيل / تحديث المجموعة
+                Assign / Update Group
               </button>
             </div>
           </form>
 
-          <p className="hint">اختيار طالب مسجّل مسبقًا ينقله إلى المجموعة المحددة.</p>
+          <p className="hint">Selecting an already enrolled student moves them to the selected group.</p>
 
           {data ? (
             <div className="table-wrap">
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th>الاسم</th>
-                    <th>رقم الطالب</th>
-                    <th>البريد الإلكتروني</th>
-                    <th>المجموعة المسجّلة</th>
+                    <th>Name</th>
+                    <th>Student ID</th>
+                    <th>Email</th>
+                    <th>Assigned Group</th>
                   </tr>
                 </thead>
                 <tbody>
                   {data.enrollments.length === 0 ? (
                     <tr>
                       <td colSpan={4} className="muted">
-                        لا يوجد طلاب مسجّلون في هذا المقرر.
+                        No students enrolled in this course.
                       </td>
                     </tr>
                   ) : null}

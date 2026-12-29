@@ -59,7 +59,7 @@ function pushError(errors, row, field, message) {
 function requireCsvText(body) {
   const csv = csvTextFromBody(body);
   if (csv === null) {
-    throw badRequest('جسم الطلب يجب أن يحتوي على حقل csv نصي.');
+    throw badRequest('Request body must include a text csv field.');
   }
   return csv;
 }
@@ -105,29 +105,29 @@ export function importRosterCsv(db, body) {
     let rowOk = true;
 
     if (!STUDENT_ID_PATTERN.test(studentId)) {
-      pushError(errors, rowNumber, 'student_id', 'رقم الطالب يجب أن يتكون من 1 إلى 32 رقمًا.');
+      pushError(errors, rowNumber, 'student_id', 'Student ID must be 1 to 32 digits.');
       rowOk = false;
     }
     if (!name) {
-      pushError(errors, rowNumber, 'name', 'اسم الطالب مطلوب.');
+      pushError(errors, rowNumber, 'name', 'Student name is required.');
       rowOk = false;
     } else if (name.length > MAX_NAME_LENGTH) {
-      pushError(errors, rowNumber, 'name', 'اسم الطالب طويل جدًا.');
+      pushError(errors, rowNumber, 'name', 'Student name is too long.');
       rowOk = false;
     }
     if (!email) {
-      pushError(errors, rowNumber, 'email', 'البريد الإلكتروني مطلوب.');
+      pushError(errors, rowNumber, 'email', 'Email is required.');
       rowOk = false;
     } else if (email.length > MAX_EMAIL_LENGTH || !EMAIL_PATTERN.test(email)) {
-      pushError(errors, rowNumber, 'email', 'صيغة البريد الإلكتروني غير صحيحة.');
+      pushError(errors, rowNumber, 'email', 'Invalid email format.');
       rowOk = false;
     }
     if (!courseCode || !isValidCode(courseCode)) {
-      pushError(errors, rowNumber, 'course_code', 'رمز المقرر غير صالح.');
+      pushError(errors, rowNumber, 'course_code', 'Invalid course code.');
       rowOk = false;
     }
     if (!groupCode || !isValidCode(groupCode)) {
-      pushError(errors, rowNumber, 'group_code', 'رمز المجموعة غير صالح.');
+      pushError(errors, rowNumber, 'group_code', 'Invalid group code.');
       rowOk = false;
     }
 
@@ -136,7 +136,7 @@ export function importRosterCsv(db, body) {
       const prev = seenStudentRows.get(studentId);
       if (prev) {
         if (prev.name !== name || prev.emailLower !== emailLower) {
-          pushError(errors, rowNumber, 'student_id', `بيانات الطالب مكررة بشكل متعارض في الملف (الصف ${prev.rowNumber}).`);
+          pushError(errors, rowNumber, 'student_id', `Conflicting duplicate student data in file (row ${prev.rowNumber}).`);
           rowOk = false;
         }
       } else {
@@ -146,7 +146,7 @@ export function importRosterCsv(db, body) {
     if (email && EMAIL_PATTERN.test(email)) {
       const prevEmail = seenEmails.get(emailLower);
       if (prevEmail && prevEmail.studentId !== studentId) {
-        pushError(errors, rowNumber, 'email', `البريد الإلكتروني مكرر في الملف لطالب مختلف (الصف ${prevEmail.rowNumber}).`);
+        pushError(errors, rowNumber, 'email', `Email duplicated in file for a different student (row ${prevEmail.rowNumber}).`);
         rowOk = false;
       } else if (!prevEmail) {
         seenEmails.set(emailLower, { rowNumber, studentId });
@@ -158,14 +158,14 @@ export function importRosterCsv(db, body) {
     if (courseCode && isValidCode(courseCode)) {
       course = courseByCode.get(courseCode) || null;
       if (!course) {
-        pushError(errors, rowNumber, 'course_code', 'المقرر غير موجود.');
+        pushError(errors, rowNumber, 'course_code', 'Course not found.');
         rowOk = false;
       }
     }
     if (course && groupCode && isValidCode(groupCode)) {
       group = groupByCourseAndCode.get(`${course.id}\u0000${groupCode}`) || null;
       if (!group) {
-        pushError(errors, rowNumber, 'group_code', 'المجموعة غير موجودة ضمن هذا المقرر.');
+        pushError(errors, rowNumber, 'group_code', 'Group not found in this course.');
         rowOk = false;
       }
     }
@@ -173,7 +173,7 @@ export function importRosterCsv(db, body) {
     if (rowOk && course && group) {
       const enrollKey = `${studentId}\u0000${course.id}`;
       if (seenEnrollmentKeys.has(enrollKey)) {
-        pushError(errors, rowNumber, 'student_id', `تسجيل الطالب في هذا المقرر مكرر في الملف (الصف ${seenEnrollmentKeys.get(enrollKey)}).`);
+        pushError(errors, rowNumber, 'student_id', `Duplicate enrollment for this student in this course (row ${seenEnrollmentKeys.get(enrollKey)}).`);
         rowOk = false;
       } else {
         seenEnrollmentKeys.set(enrollKey, rowNumber);
@@ -190,7 +190,7 @@ export function importRosterCsv(db, body) {
       const byId = findStudentById.get(row.studentId);
       const byEmail = findStudentByEmail.get(row.email);
       if (byEmail && byEmail.student_id !== row.studentId) {
-        pushError(errors, row.rowNumber, 'email', 'البريد الإلكتروني مسجل بالفعل لطالب آخر.');
+        pushError(errors, row.rowNumber, 'email', 'Email is already registered to another student.');
       }
       // if byId exists and emails differ, update is allowed as long as email not owned by another (checked above)
       void byId;
@@ -198,7 +198,7 @@ export function importRosterCsv(db, body) {
   }
 
   if (errors.length > 0) {
-    throw badRequest('تعذر استيراد ملف الطلاب. يرجى تصحيح الأخطاء.', errors);
+    throw badRequest('Could not import student file. Fix the errors and try again.', errors);
   }
 
   const summary = runInTransaction(db, () => {
@@ -220,8 +220,8 @@ export function importRosterCsv(db, body) {
       const existing = findStudentById.get(row.studentId);
       const emailOwner = findStudentByEmail.get(row.email);
       if (emailOwner && emailOwner.student_id !== row.studentId) {
-        throw badRequest('تعذر استيراد ملف الطلاب. يرجى تصحيح الأخطاء.', [
-          { row: row.rowNumber, field: 'email', message: 'البريد الإلكتروني مسجل بالفعل لطالب آخر.' }
+        throw badRequest('Could not import student file. Fix the errors and try again.', [
+          { row: row.rowNumber, field: 'email', message: 'Email is already registered to another student.' }
         ]);
       }
 
@@ -251,11 +251,11 @@ export function importRosterCsv(db, body) {
 
 function parsePositiveIntParam(raw) {
   if (typeof raw !== 'string' || !/^[1-9]\d*$/.test(raw)) {
-    throw badRequest('معرّف الاختبار غير صالح.');
+    throw badRequest('Invalid quiz ID.');
   }
   const value = Number(raw);
   if (!Number.isSafeInteger(value)) {
-    throw badRequest('معرّف الاختبار غير صالح.');
+    throw badRequest('Invalid quiz ID.');
   }
   return value;
 }
@@ -263,7 +263,7 @@ function parsePositiveIntParam(raw) {
 function getQuizRow(db, quizId) {
   const row = db.prepare('SELECT id, title FROM quizzes WHERE id = ?').get(quizId);
   if (!row) {
-    throw notFound('الاختبار غير موجود.');
+    throw notFound('Quiz not found.');
   }
   return row;
 }
@@ -271,7 +271,7 @@ function getQuizRow(db, quizId) {
 function assertQuizHasNoSessions(db, quizId) {
   const row = db.prepare('SELECT 1 AS found FROM quiz_sessions WHERE quiz_id = ? LIMIT 1').get(quizId);
   if (row) {
-    throw conflict('لا يمكن تعديل أسئلة هذا الاختبار لأنه يحتوي على جلسات.');
+    throw conflict('Cannot modify questions for this quiz because it has quiz sessions.');
   }
 }
 
@@ -286,17 +286,17 @@ function parseMcqOptions(data, rowNumber, errors) {
       continue;
     }
     if (seenEmpty) {
-      pushError(errors, rowNumber, `option_${i + 1}`, 'لا يمكن ترك خيار فارغ قبل خيار لاحق.');
+      pushError(errors, rowNumber, `option_${i + 1}`, 'An empty option cannot appear before a later option.');
       return null;
     }
     if (value.length > 500) {
-      pushError(errors, rowNumber, `option_${i + 1}`, 'نص الخيار طويل جدًا.');
+      pushError(errors, rowNumber, `option_${i + 1}`, 'Option text is too long.');
       return null;
     }
     options.push({ position: options.length, text: value });
   }
   if (options.length < 2 || options.length > 6) {
-    pushError(errors, rowNumber, 'options', 'سؤال الاختيار من متعدد يجب أن يحتوي على خيارين إلى 6 خيارات.');
+    pushError(errors, rowNumber, 'options', 'MCQ questions must have between 2 and 6 options.');
     return null;
   }
   return options;
@@ -320,36 +320,36 @@ export function importQuizQuestionsCsv(db, quizIdParam, body) {
     const correctRaw = data.correct_option;
 
     if (type !== 'mcq' && type !== 'true_false') {
-      pushError(errors, rowNumber, 'type', 'نوع السؤال غير صالح. استخدم mcq أو true_false.');
+      pushError(errors, rowNumber, 'type', 'Invalid question type. Use mcq or true_false.');
       continue;
     }
     if (!textValue) {
-      pushError(errors, rowNumber, 'text', 'نص السؤال مطلوب.');
+      pushError(errors, rowNumber, 'text', 'Question text is required.');
       continue;
     }
     if (textValue.length > 1000) {
-      pushError(errors, rowNumber, 'text', 'نص السؤال طويل جدًا.');
+      pushError(errors, rowNumber, 'text', 'Question text is too long.');
       continue;
     }
     if (!/^[1-9]\d*$/.test(pointsRaw)) {
-      pushError(errors, rowNumber, 'points', 'درجة السؤال يجب أن تكون رقمًا صحيحًا بين 1 و100.');
+      pushError(errors, rowNumber, 'points', 'Question points must be an integer between 1 and 100.');
       continue;
     }
     const points = Number(pointsRaw);
     if (!Number.isSafeInteger(points) || points < 1 || points > 100) {
-      pushError(errors, rowNumber, 'points', 'درجة السؤال يجب أن تكون رقمًا صحيحًا بين 1 و100.');
+      pushError(errors, rowNumber, 'points', 'Question points must be an integer between 1 and 100.');
       continue;
     }
 
     if (type === 'true_false') {
       const hasOptions = [data.option_1, data.option_2, data.option_3, data.option_4, data.option_5, data.option_6].some((v) => v !== '');
       if (hasOptions) {
-        pushError(errors, rowNumber, 'options', 'سؤال الصح/الخطأ يجب ألا يحتوي على خيارات.');
+        pushError(errors, rowNumber, 'options', 'True/false questions must not have options.');
         continue;
       }
       const correctLower = correctRaw.toLowerCase();
       if (correctLower !== 'true' && correctLower !== 'false') {
-        pushError(errors, rowNumber, 'correct_option', 'إجابة الصح/الخطأ يجب أن تكون True أو False.');
+        pushError(errors, rowNumber, 'correct_option', 'True/false answer must be True or False.');
         continue;
       }
       normalized.push({ rowNumber, type, text: textValue, points, correctBool: correctLower === 'true' ? 1 : 0, options: [] });
@@ -359,12 +359,12 @@ export function importQuizQuestionsCsv(db, quizIdParam, body) {
     const options = parseMcqOptions(data, rowNumber, errors);
     if (!options) continue;
     if (!/^[1-9]\d*$/.test(correctRaw)) {
-      pushError(errors, rowNumber, 'correct_option', 'رقم الإجابة الصحيحة لسؤال الاختيار من متعدد غير صالح.');
+      pushError(errors, rowNumber, 'correct_option', 'Invalid correct option number for MCQ question.');
       continue;
     }
     const correctIndex = Number(correctRaw);
     if (!Number.isInteger(correctIndex) || correctIndex < 1 || correctIndex > options.length) {
-      pushError(errors, rowNumber, 'correct_option', 'رقم الإجابة الصحيحة يجب أن يشير إلى أحد الخيارات الموجودة.');
+      pushError(errors, rowNumber, 'correct_option', 'Correct option number must reference an existing option.');
       continue;
     }
     normalized.push({
@@ -378,10 +378,10 @@ export function importQuizQuestionsCsv(db, quizIdParam, body) {
   }
 
   if (normalized.length === 0 && errors.length === 0) {
-    throw badRequest('ملف CSV لا يحتوي على أسئلة صالحة.');
+    throw badRequest('CSV file contains no valid questions.');
   }
   if (errors.length > 0) {
-    throw badRequest('تعذر استيراد أسئلة الاختبار. يرجى تصحيح الأخطاء.', errors);
+    throw badRequest('Could not import quiz questions. Fix the errors and try again.', errors);
   }
 
   return runInTransaction(db, () => {
@@ -425,7 +425,7 @@ function safeFilenamePart(value, fallback) {
 }
 
 export function exportAttendanceCsv(db, sessionIdParam, res) {
-  const sessionId = parsePositiveIntId(sessionIdParam, 'معرّف جلسة الحضور غير صالح.');
+  const sessionId = parsePositiveIntId(sessionIdParam, 'Invalid attendance session ID.');
   const session = db.prepare(`
     SELECT s.id, s.code, s.status,
            c.code AS course_code, c.name AS course_name,
@@ -436,7 +436,7 @@ export function exportAttendanceCsv(db, sessionIdParam, res) {
     WHERE s.id = ?
   `).get(sessionId);
   if (!session) {
-    throw notFound('جلسة الحضور غير موجودة.');
+    throw notFound('Attendance session not found.');
   }
 
   const rows = db.prepare(`
@@ -479,7 +479,7 @@ export function exportAttendanceCsv(db, sessionIdParam, res) {
 }
 
 export function exportQuizGradesCsv(db, sessionIdParam, res) {
-  const sessionId = parsePositiveIntId(sessionIdParam, 'معرّف جلسة الاختبار غير صالح.');
+  const sessionId = parsePositiveIntId(sessionIdParam, 'Invalid quiz session ID.');
   const session = db.prepare(`
     SELECT qs.id, qs.code, qs.status,
            q.title AS quiz_title,
@@ -490,7 +490,7 @@ export function exportQuizGradesCsv(db, sessionIdParam, res) {
     WHERE qs.id = ?
   `).get(sessionId);
   if (!session) {
-    throw notFound('جلسة الاختبار غير موجودة.');
+    throw notFound('Quiz session not found.');
   }
 
   const rows = db.prepare(`

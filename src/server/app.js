@@ -59,7 +59,7 @@ export function createApp({ db, distDir, passwordVerifier }) {
   app.use('/api/ta', createTaCsvRouter({ db }));
 
   app.use('/api', (_req, res) => {
-    res.status(404).json({ error: 'المسار المطلوب غير موجود.' });
+    res.status(404).json({ error: 'Requested route not found.' });
   });
 
   app.use(express.static(resolvedDistDir));
@@ -73,7 +73,7 @@ export function createApp({ db, distDir, passwordVerifier }) {
       return res.status(404).type('text/plain').send('Not found');
     }
     if (!fs.existsSync(indexHtmlPath)) {
-      return res.status(404).json({ error: 'ملفات الواجهة غير موجودة. يرجى تشغيل npm run build.' });
+      return res.status(404).json({ error: 'UI build files are missing. Run npm run build.' });
     }
     return res.sendFile(indexHtmlPath);
   });
@@ -83,14 +83,14 @@ export function createApp({ db, distDir, passwordVerifier }) {
       return next(err);
     }
     if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
-      return res.status(400).json({ error: 'جسم الطلب ليس بصيغة JSON صالحة.' });
+      return res.status(400).json({ error: 'Request body is not valid JSON.' });
     }
     const status = Number.isInteger(err.status) ? err.status : 500;
     const hideMessage = status >= 500 || err.expose === false;
     const message = hideMessage
       ? status >= 500
-        ? 'حدث خطأ داخلي في الخادم.'
-        : 'تعذّر تنفيذ الطلب.'
+        ? 'An internal server error occurred.'
+        : 'Could not process the request.'
       : err.message;
     if (status >= 500) {
       console.error('Unhandled server error:', err);

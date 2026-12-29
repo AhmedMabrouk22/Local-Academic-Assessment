@@ -40,7 +40,7 @@ export default function TaLoginPage({ navigate }) {
     if (submitting) return;
 
     if (!password) {
-      setError('يرجى إدخال كلمة المرور.');
+      setError('Please enter your password.');
       return;
     }
 
@@ -60,18 +60,18 @@ export default function TaLoginPage({ navigate }) {
         return;
       }
 
-      let message = 'تعذّر تسجيل الدخول. حاول مرة أخرى.';
+      let message = 'Could not sign in. Try again.';
       try {
         const data = await response.json();
         if (data && typeof data.error === 'string' && data.error.length > 0) {
           message = data.error;
         }
       } catch {
-        // Keep the Arabic fallback when the response body is not JSON.
+        // Keep the English fallback when the response body is not JSON.
       }
       setError(message);
     } catch {
-      setError('تعذّر الاتصال بالخادم. حاول مرة أخرى.');
+      setError('Could not connect to the server. Try again.');
     } finally {
       setSubmitting(false);
     }
@@ -80,11 +80,11 @@ export default function TaLoginPage({ navigate }) {
   return (
     <main className="shell">
       <section className="card" aria-labelledby="login-title">
-        <h1 id="login-title">دخول المدرس</h1>
-        <p className="subtitle">أدخل كلمة المرور للوصول إلى صفحة المدرس</p>
+        <h1 id="login-title">TA Login</h1>
+        <p className="subtitle">Enter your password to access the TA dashboard</p>
         {checkingSession ? (
           <p className="status status-loading" role="status">
-            جاري التحقق من الجلسة...
+            Checking session...
           </p>
         ) : (
           <form onSubmit={handleSubmit}>
@@ -94,7 +94,7 @@ export default function TaLoginPage({ navigate }) {
               </p>
             ) : null}
             <div className="field">
-              <label htmlFor="ta-password">كلمة المرور</label>
+              <label htmlFor="ta-password">Password</label>
               <input
                 id="ta-password"
                 name="password"
@@ -108,7 +108,7 @@ export default function TaLoginPage({ navigate }) {
             </div>
             <div className="actions">
               <button type="submit" className="button button-primary" disabled={submitting}>
-                {submitting ? 'جاري تسجيل الدخول...' : 'تسجيل الدخول'}
+                {submitting ? 'Signing in...' : 'Sign In'}
               </button>
             </div>
           </form>

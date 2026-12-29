@@ -10,25 +10,25 @@ export const DEVICE_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 365;
 export const DEVICE_TOKEN_BYTES = 32;
 
 export const ERRORS = Object.freeze({
-  invalidBody: 'جسم الطلب يجب أن يكون كائنًا صالحًا.',
-  invalidId: 'معرّف غير صالح.',
-  invalidCode: 'رمز الجلسة غير صالح.',
-  invalidStudentId: 'رقم الطالب يجب أن يتكون من أرقام فقط.',
-  invalidBoolean: 'قيمة غير صالحة.',
-  courseNotFound: 'المقرر غير موجود.',
-  groupNotFound: 'المجموعة غير موجودة.',
-  groupCourseMismatch: 'المجموعة لا تنتمي إلى هذا المقرر.',
-  sessionNotFound: 'جلسة الحضور غير موجودة.',
-  sessionCodeNotFound: 'رمز جلسة الحضور غير صحيح.',
-  sessionClosed: 'جلسة الحضور مغلقة.',
-  sessionAlreadyOpen: 'جلسة الحضور مفتوحة بالفعل.',
-  studentNotFound: 'الطالب غير موجود.',
-  studentNotEnrolled: 'الطالب غير مسجل في هذا المقرر.',
-  crossGroupNotAllowed: 'لا يمكن تسجيل الحضور من مجموعة أخرى لهذه الجلسة.',
-  alreadyCheckedIn: 'تم تسجيل حضور هذا الطالب بالفعل في هذه الجلسة.',
-  deviceAlreadyUsed: 'تم استخدام هذا الجهاز لتسجيل الحضور في هذه الجلسة بالفعل.',
-  ipAlreadyUsed: 'تم استخدام هذا العنوان لتسجيل الحضور في هذه الجلسة بالفعل.',
-  couldNotGenerateCode: 'تعذّر إنشاء رمز جلسة فريد. حاول مرة أخرى.'
+  invalidBody: 'Request body must be a valid object.',
+  invalidId: 'Invalid ID.',
+  invalidCode: 'Invalid code.',
+  invalidStudentId: 'Student ID must contain digits only.',
+  invalidBoolean: 'Invalid value.',
+  courseNotFound: 'Course not found.',
+  groupNotFound: 'Group not found.',
+  groupCourseMismatch: 'Group does not belong to this course.',
+  sessionNotFound: 'Attendance session not found.',
+  sessionCodeNotFound: 'Invalid attendance session code.',
+  sessionClosed: 'Attendance session is closed.',
+  sessionAlreadyOpen: 'An attendance session is already open.',
+  studentNotFound: 'Student not found.',
+  studentNotEnrolled: 'Student is not enrolled in this course.',
+  crossGroupNotAllowed: 'Attendance from another group is not allowed for this session.',
+  alreadyCheckedIn: 'This student has already checked in to this session.',
+  deviceAlreadyUsed: 'This device has already been used to check in to this session.',
+  ipAlreadyUsed: 'This IP address has already been used to check in to this session.',
+  couldNotGenerateCode: 'Could not generate a unique session code. Try again.'
 });
 
 export class AttendanceError extends Error {
@@ -363,7 +363,7 @@ export function reopenAttendanceSession(db, rawSessionId) {
       )
       .get(row.code, sessionId);
     if (openConflict) {
-      throw conflict('لا يمكن إعادة فتح الجلسة لأن هناك جلسة مفتوحة أخرى بنفس الرمز.');
+      throw conflict('Cannot reopen this session because another open session uses the same code.');
     }
 
     db.prepare(
@@ -383,7 +383,7 @@ export function checkInToAttendanceSession(db, body, { deviceToken, clientIp }) 
   const studentId = validateStudentId(payload.studentId);
 
   if (typeof deviceToken !== 'string' || !deviceToken.trim()) {
-    throw badRequest('معرّف الجهاز غير صالح.');
+    throw badRequest('Invalid device ID.');
   }
   const deviceTokenHash = hashDeviceToken(deviceToken);
   const normalizedIp = normalizeClientIp(clientIp);

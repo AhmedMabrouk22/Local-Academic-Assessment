@@ -13,9 +13,9 @@ function formatTimestamp(value) {
 }
 
 function attemptStatusLabel(status) {
-  if (status === 'submitted') return 'تم التسليم';
-  if (status === 'auto_submitted') return 'تصحيح تلقائي';
-  return 'قيد الإجابة';
+  if (status === 'submitted') return 'Submitted';
+  if (status === 'auto_submitted') return 'Auto-graded';
+  return 'In progress';
 }
 
 export default function QuizSessionsSection({ apiFetch }) {
@@ -126,7 +126,7 @@ export default function QuizSessionsSection({ apiFetch }) {
   }
 
   async function handleClose(sessionId) {
-    if (!window.confirm('هل تريد إغلاق جلسة الاختبار وتصحيح جميع المحاولات الجارية؟')) return;
+    if (!window.confirm('Close this quiz session and grade all in-progress attempts?')) return;
     setError('');
     setPending(true);
     try {
@@ -153,21 +153,21 @@ export default function QuizSessionsSection({ apiFetch }) {
 
   return (
     <section className="card management-card" aria-labelledby="quiz-sessions-title">
-      <h2 id="quiz-sessions-title">جلسات الاختبار</h2>
+      <h2 id="quiz-sessions-title">Quiz Sessions</h2>
       {error ? <p className="alert alert-error" role="alert">{error}</p> : null}
-      {loading ? <p className="status status-loading" role="status">جاري تحميل جلسات الاختبار...</p> : null}
+      {loading ? <p className="status status-loading" role="status">Loading quiz sessions...</p> : null}
 
       {!loading ? (
         <>
           <form className="inline-form" onSubmit={handleCreate}>
-            <h3>فتح جلسة اختبار جديدة</h3>
+            <h3>Open a New Quiz Session</h3>
             {quizzes.length === 0 ? (
-              <p className="subtitle">أنشئ اختبارًا وأضف أسئلته أولًا من تبويب الاختبارات.</p>
+              <p className="subtitle">Create a quiz and add its questions in the Quizzes tab first.</p>
             ) : (
               <>
                 <div className="inline-fields">
                   <div className="field">
-                    <label htmlFor="quiz-session-quiz">الاختبار</label>
+                    <label htmlFor="quiz-session-quiz">Quiz</label>
                     <select
                       id="quiz-session-quiz"
                       className="ltr-input"
@@ -192,12 +192,12 @@ export default function QuizSessionsSection({ apiFetch }) {
                       checked={form.requireClientIp}
                       onChange={(e) => setForm((c) => ({ ...c, requireClientIp: e.target.checked }))}
                     />
-                    تقييد الجهاز بعنوان IP (افتراضي)
+                    Lock device to client IP (default)
                   </label>
                 </div>
                 <div className="actions">
                   <button type="submit" className="button button-primary" disabled={pending || !form.quizId}>
-                    {pending ? 'جاري الفتح...' : 'فتح جلسة اختبار'}
+                    {pending ? 'Opening...' : 'Open Quiz Session'}
                   </button>
                 </div>
               </>
@@ -205,25 +205,25 @@ export default function QuizSessionsSection({ apiFetch }) {
           </form>
 
           <div className="section-header">
-            <h3>قائمة جلسات الاختبار</h3>
+            <h3>Quiz Session List</h3>
             <button type="button" className="button button-secondary button-small" onClick={() => loadSessions().catch((err) => setError(err.message))}>
-              تحديث
+              Refresh
             </button>
           </div>
 
-          {sessions.length === 0 ? <p className="subtitle">لا توجد جلسات اختبار بعد.</p> : (
+          {sessions.length === 0 ? <p className="subtitle">No quiz sessions yet.</p> : (
             <div className="table-wrap">
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th>الرمز</th>
-                    <th>الاختبار</th>
-                    <th>المقرر</th>
-                    <th>المدة (دقائق)</th>
-                    <th>الحالة</th>
-                    <th>قفل IP</th>
-                    <th>المحاولات</th>
-                    <th>إجراءات</th>
+                    <th>Code</th>
+                    <th>Quiz</th>
+                    <th>Course</th>
+                    <th>Duration (min)</th>
+                    <th>Status</th>
+                    <th>IP Lock</th>
+                    <th>Attempts</th>
+                    <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -233,14 +233,14 @@ export default function QuizSessionsSection({ apiFetch }) {
                       <td dir="ltr" lang="en" className="ltr-cell">{session.quizTitle}</td>
                       <td dir="ltr" lang="en" className="ltr-cell">{session.courseCode}</td>
                       <td dir="ltr" lang="en" className="ltr-cell">{session.durationMinutes}</td>
-                      <td>{session.status === 'open' ? <span className="badge badge-open">مفتوحة</span> : <span className="badge badge-closed">مغلقة</span>}</td>
-                      <td>{session.requireClientIp ? 'مفعّل' : 'غير مفعّل'}</td>
+                      <td>{session.status === 'open' ? <span className="badge badge-open">Open</span> : <span className="badge badge-closed">Closed</span>}</td>
+                      <td>{session.requireClientIp ? 'Enabled' : 'Disabled'}</td>
                       <td dir="ltr" lang="en" className="ltr-cell">{session.attemptCount}</td>
                       <td className="actions-cell">
-                        <button type="button" className="button button-secondary button-small" onClick={() => setSelectedSessionId(session.id)}>عرض</button>
-                        <button type="button" className="button button-secondary button-small" onClick={() => handleExport(session.id)}>تصدير CSV</button>
+                        <button type="button" className="button button-secondary button-small" onClick={() => setSelectedSessionId(session.id)}>View</button>
+                        <button type="button" className="button button-secondary button-small" onClick={() => handleExport(session.id)}>Export CSV</button>
                         {session.status === 'open' ? (
-                          <button type="button" className="button button-danger button-small" onClick={() => handleClose(session.id)} disabled={pending}>إغلاق</button>
+                          <button type="button" className="button button-danger button-small" onClick={() => handleClose(session.id)} disabled={pending}>Close</button>
                         ) : null}
                       </td>
                     </tr>
@@ -254,38 +254,38 @@ export default function QuizSessionsSection({ apiFetch }) {
             <div className="detail-card spaced">
               <div className="section-header">
                 <h3>
-                  نتائج المحاولات
+                  Attempt Results
                   {sessionDetail?.session ? (
                     <span dir="ltr" lang="en" className="inline-code"> ({sessionDetail.session.code})</span>
                   ) : null}
                 </h3>
                 <button type="button" className="button button-secondary button-small" onClick={() => loadSessionDetail(selectedSessionId).catch((err) => setDetailError(err.message))}>
-                  تحديث الآن
+                  Refresh Now
                 </button>
               </div>
               {detailError ? <p className="alert alert-error" role="alert">{detailError}</p> : null}
-              {detailLoading && !sessionDetail ? <p className="status status-loading" role="status">جاري تحميل النتائج...</p> : null}
+              {detailLoading && !sessionDetail ? <p className="status status-loading" role="status">Loading results...</p> : null}
               {sessionDetail ? (
                 <>
                   <p className="subtitle">
-                    الحالة: {sessionDetail.session.status === 'open' ? 'مفتوحة' : 'مغلقة'}
+                    Status: {sessionDetail.session.status === 'open' ? 'Open' : 'Closed'}
                     {' — '}
-                    المحاولات: <span dir="ltr" lang="en">{sessionDetail.attempts.length}</span>
+                    Attempts: <span dir="ltr" lang="en">{sessionDetail.attempts.length}</span>
                     {' — '}
-                    قيد الإجابة: <span dir="ltr" lang="en">{sessionDetail.session.inProgressCount}</span>
-                    {sessionDetail.session.status === 'open' ? ' — يتم التحديث تلقائيًا كل 4 ثوانٍ.' : ''}
+                    In progress: <span dir="ltr" lang="en">{sessionDetail.session.inProgressCount}</span>
+                    {sessionDetail.session.status === 'open' ? ' — refreshes automatically every 4 seconds.' : ''}
                   </p>
-                  {sessionDetail.attempts.length === 0 ? <p className="subtitle">لا توجد محاولات بعد.</p> : (
+                  {sessionDetail.attempts.length === 0 ? <p className="subtitle">No attempts yet.</p> : (
                     <div className="table-wrap">
                       <table className="data-table">
                         <thead>
                           <tr>
-                            <th>رقم الطالب</th>
-                            <th>الاسم</th>
-                            <th>الحالة</th>
-                            <th>الدرجة</th>
-                            <th>وقت البدء</th>
-                            <th>وقت التسليم</th>
+                            <th>Student ID</th>
+                            <th>Name</th>
+                            <th>Status</th>
+                            <th>Points</th>
+                            <th>Started at</th>
+                            <th>Submitted at</th>
                           </tr>
                         </thead>
                         <tbody>

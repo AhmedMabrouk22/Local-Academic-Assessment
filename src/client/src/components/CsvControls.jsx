@@ -40,7 +40,7 @@ export function CsvImportControl({ apiFetch, endpoint, title, columns, onSuccess
       <h4>{title}</h4>
       <p className="hint" dir="ltr" lang="en">{columns}</p>
       <label className="button button-secondary button-small csv-file-label">
-        {pending ? 'جاري الاستيراد...' : 'اختيار ملف CSV'}
+        {pending ? 'Importing...' : 'Choose CSV File'}
         <input
           ref={inputRef}
           type="file"
@@ -57,7 +57,7 @@ export function CsvImportControl({ apiFetch, endpoint, title, columns, onSuccess
             <ul className="csv-error-list">
               {rowErrors.map((rowError, index) => (
                 <li key={`${rowError.row}-${rowError.field}-${index}`}>
-                  الصف <span dir="ltr" lang="en">{rowError.row}</span>
+                  Row <span dir="ltr" lang="en">{rowError.row}</span>
                   {rowError.field ? (
                     <> — <span dir="ltr" lang="en">{rowError.field}</span></>
                   ) : null}
@@ -70,7 +70,7 @@ export function CsvImportControl({ apiFetch, endpoint, title, columns, onSuccess
       ) : null}
       {result ? (
         <p className="alert alert-success" role="status">
-          تم الاستيراد بنجاح: <span dir="ltr" lang="en">{result.rows ?? result.questionsImported}</span> صفوف.
+          Imported successfully: <span dir="ltr" lang="en">{result.rows ?? result.questionsImported}</span> rows.
         </p>
       ) : null}
     </div>
@@ -82,11 +82,11 @@ export async function downloadCsv(apiPath, fallbackFilename) {
     credentials: 'same-origin'
   });
   if (response.status === 401) {
-    throw new Error('انتهت الجلسة. يرجى تسجيل الدخول.');
+    throw new Error('Session expired. Please sign in.');
   }
   if (!response.ok) {
     const data = await response.json().catch(() => ({}));
-    throw new Error(data?.error || 'تعذّر تصدير الملف.');
+    throw new Error(data?.error || 'Could not export the file.');
   }
   const blob = await response.blob();
   const disposition = response.headers.get('Content-Disposition') || '';

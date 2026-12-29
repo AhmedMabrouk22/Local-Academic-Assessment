@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 export default function HealthStatus() {
-  const [health, setHealth] = useState({ state: 'loading', message: 'جاري التحقق من حالة الخادم...' });
+  const [health, setHealth] = useState({ state: 'loading', message: 'Checking server status...' });
 
   useEffect(() => {
     let active = true;
@@ -19,15 +19,15 @@ export default function HealthStatus() {
         setHealth({
           state: ok ? 'ok' : 'error',
           message: ok
-            ? 'الخادم وقاعدة البيانات جاهزان.'
-            : 'استجابة غير متوقعة من الخادم.'
+            ? 'Server and database are ready.'
+            : 'Unexpected response from server.'
         });
       })
       .catch(() => {
         if (!active) return;
         setHealth({
           state: 'error',
-          message: 'تعذّر الاتصال بنقطة فحص الخادم.'
+          message: 'Could not reach the health check endpoint.'
         });
       });
 

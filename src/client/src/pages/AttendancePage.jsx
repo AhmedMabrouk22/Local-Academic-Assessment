@@ -38,12 +38,12 @@ export default function AttendancePage({ navigate }) {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error(data?.error || 'تعذّر تسجيل الحضور. حاول مرة أخرى.');
+        throw new Error(data?.error || 'Could not check in. Try again.');
       }
       setResult(data.checkin);
       setForm((current) => ({ ...current, studentId: '' }));
     } catch (err) {
-      setError(err.message || 'تعذّر الاتصال بالخادم. حاول مرة أخرى.');
+      setError(err.message || 'Could not connect to the server. Try again.');
     } finally {
       setPending(false);
     }
@@ -52,30 +52,30 @@ export default function AttendancePage({ navigate }) {
   return (
     <main className="shell">
       <section className="card" aria-labelledby="attendance-title">
-        <h1 id="attendance-title">تسجيل الحضور</h1>
-        <p className="subtitle">أدخل رمز الجلسة ورقم الطالب لتسجيل الحضور.</p>
+        <h1 id="attendance-title">Check In</h1>
+        <p className="subtitle">Enter the session code and your Student ID to check in.</p>
 
         {error ? <p className="alert alert-error" role="alert">{error}</p> : null}
         {result ? (
           <div className="alert alert-success" role="status">
-            <p className="success-title">تم تسجيل الحضور بنجاح.</p>
+            <p className="success-title">Checked in successfully.</p>
             <p>
-              الطالب: <strong>{result.studentName}</strong>{' '}
+              Student: <strong>{result.studentName}</strong>{' '}
               (<span dir="ltr" lang="en">{result.studentId}</span>)
             </p>
             <p>
-              المقرر: <span dir="ltr" lang="en">{result.courseCode}</span> — المجموعة:{' '}
+              Course: <span dir="ltr" lang="en">{result.courseCode}</span> — Group:{' '}
               <span dir="ltr" lang="en">{result.assignedGroupCode}</span>
             </p>
             {result.isCrossGroup ? (
-              <p className="warning-text">تم تسجيل حضورك كمشارك من مجموعة أخرى.</p>
+              <p className="warning-text">Your attendance was recorded as a cross-group participant.</p>
             ) : null}
           </div>
         ) : null}
 
         <form onSubmit={handleSubmit}>
           <div className="field">
-            <label htmlFor="attendance-code">رمز الجلسة</label>
+            <label htmlFor="attendance-code">Session code</label>
             <input
               id="attendance-code"
               name="code"
@@ -91,7 +91,7 @@ export default function AttendancePage({ navigate }) {
             />
           </div>
           <div className="field">
-            <label htmlFor="attendance-student-id">رقم الطالب</label>
+            <label htmlFor="attendance-student-id">Student ID</label>
             <input
               id="attendance-student-id"
               name="studentId"
@@ -109,10 +109,10 @@ export default function AttendancePage({ navigate }) {
           </div>
           <div className="actions">
             <button type="submit" className="button button-primary" disabled={pending}>
-              {pending ? 'جاري التسجيل...' : 'تسجيل الحضور'}
+              {pending ? 'Checking in...' : 'Check In'}
             </button>
             <a href="/" className="button button-secondary" onClick={handleHomeClick}>
-              العودة للرئيسية
+              Back to Home
             </a>
           </div>
         </form>

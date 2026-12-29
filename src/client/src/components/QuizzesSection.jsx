@@ -155,7 +155,7 @@ export default function QuizzesSection({ apiFetch }) {
   }
 
   async function handleDeleteQuiz(quizId) {
-    if (!window.confirm('هل تريد حذف هذا الاختبار وجميع أسئلته؟')) return;
+    if (!window.confirm('Delete this quiz and all of its questions?')) return;
     setError('');
     setPending(true);
     try {
@@ -259,7 +259,7 @@ export default function QuizzesSection({ apiFetch }) {
   }
 
   async function handleDeleteQuestion(questionId) {
-    if (!window.confirm('هل تريد حذف هذا السؤال؟')) return;
+    if (!window.confirm('Delete this question?')) return;
     setDetailError('');
     setPending(true);
     try {
@@ -280,20 +280,20 @@ export default function QuizzesSection({ apiFetch }) {
 
   return (
     <section className="card management-card" aria-labelledby="quizzes-title">
-      <h2 id="quizzes-title">الاختبارات</h2>
+      <h2 id="quizzes-title">Quizzes</h2>
       {error ? <p className="alert alert-error" role="alert">{error}</p> : null}
-      {loading ? <p className="status status-loading" role="status">جاري تحميل الاختبارات...</p> : null}
+      {loading ? <p className="status status-loading" role="status">Loading quizzes...</p> : null}
 
       {!loading ? (
         <>
           <form className="inline-form" onSubmit={handleCreateQuiz}>
-            <h3>إنشاء اختبار جديد</h3>
+            <h3>Create a New Quiz</h3>
             {courses.length === 0 ? (
-              <p className="subtitle">أضف مقررًا أولًا قبل إنشاء الاختبارات.</p>
+              <p className="subtitle">Add a course before creating quizzes.</p>
             ) : (
               <div className="inline-fields">
                 <div className="field">
-                  <label htmlFor="quiz-course">المقرر</label>
+                  <label htmlFor="quiz-course">Course</label>
                   <select
                     id="quiz-course"
                     className="ltr-input"
@@ -311,7 +311,7 @@ export default function QuizzesSection({ apiFetch }) {
                   </select>
                 </div>
                 <div className="field">
-                  <label htmlFor="quiz-title">عنوان الاختبار (بالإنجليزية)</label>
+                  <label htmlFor="quiz-title">Quiz title (English)</label>
                   <input
                     id="quiz-title"
                     className="ltr-input"
@@ -324,7 +324,7 @@ export default function QuizzesSection({ apiFetch }) {
                   />
                 </div>
                 <div className="field">
-                  <label htmlFor="quiz-duration">المدة (بالدقائق)</label>
+                  <label htmlFor="quiz-duration">Duration (minutes)</label>
                   <input
                     id="quiz-duration"
                     className="ltr-input"
@@ -339,29 +339,29 @@ export default function QuizzesSection({ apiFetch }) {
                   />
                 </div>
                 <button type="submit" className="button button-primary" disabled={pending || !createForm.courseId}>
-                  إنشاء اختبار
+                  Create Quiz
                 </button>
               </div>
             )}
           </form>
 
           <div className="section-header">
-            <h3>قائمة الاختبارات</h3>
+            <h3>Quiz List</h3>
             <button type="button" className="button button-secondary button-small" onClick={() => loadQuizzes().catch((err) => setError(err.message))}>
-              تحديث
+              Refresh
             </button>
           </div>
 
-          {quizzes.length === 0 ? <p className="subtitle">لا توجد اختبارات بعد.</p> : (
+          {quizzes.length === 0 ? <p className="subtitle">No quizzes yet.</p> : (
             <div className="table-wrap">
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th>المقرر</th>
-                    <th>عنوان الاختبار</th>
-                    <th>المدة (دقائق)</th>
-                    <th>عدد الأسئلة</th>
-                    <th>إجراءات</th>
+                    <th>Course</th>
+                    <th>Quiz title</th>
+                    <th>Duration (min)</th>
+                    <th>Questions</th>
+                    <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -372,9 +372,9 @@ export default function QuizzesSection({ apiFetch }) {
                       <td dir="ltr" lang="en" className="ltr-cell">{quiz.durationMinutes}</td>
                       <td dir="ltr" lang="en" className="ltr-cell">{quiz.questionCount}</td>
                       <td className="actions-cell">
-                        <button type="button" className="button button-secondary button-small" onClick={() => { setSelectedQuizId(quiz.id); setQuizEdit(null); }}>فتح</button>
-                        <button type="button" className="button button-secondary button-small" onClick={() => setQuizEdit({ id: quiz.id, title: quiz.title, durationMinutes: String(quiz.durationMinutes) })}>تعديل</button>
-                        <button type="button" className="button button-danger button-small" onClick={() => handleDeleteQuiz(quiz.id)} disabled={pending}>حذف</button>
+                        <button type="button" className="button button-secondary button-small" onClick={() => { setSelectedQuizId(quiz.id); setQuizEdit(null); }}>Open</button>
+                        <button type="button" className="button button-secondary button-small" onClick={() => setQuizEdit({ id: quiz.id, title: quiz.title, durationMinutes: String(quiz.durationMinutes) })}>Edit</button>
+                        <button type="button" className="button button-danger button-small" onClick={() => handleDeleteQuiz(quiz.id)} disabled={pending}>Delete</button>
                       </td>
                     </tr>
                   ))}
@@ -385,18 +385,18 @@ export default function QuizzesSection({ apiFetch }) {
 
           {quizEdit ? (
             <form className="inline-form spaced" onSubmit={handleSaveQuiz}>
-              <h3>تعديل الاختبار</h3>
+              <h3>Edit Quiz</h3>
               <div className="inline-fields">
                 <div className="field">
-                  <label htmlFor="quiz-edit-title">عنوان الاختبار (بالإنجليزية)</label>
+                  <label htmlFor="quiz-edit-title">Quiz title (English)</label>
                   <input id="quiz-edit-title" className="ltr-input" dir="ltr" lang="en" value={quizEdit.title} maxLength={120} required onChange={(e) => setQuizEdit((c) => ({ ...c, title: e.target.value }))} />
                 </div>
                 <div className="field">
-                  <label htmlFor="quiz-edit-duration">المدة (بالدقائق)</label>
+                  <label htmlFor="quiz-edit-duration">Duration (minutes)</label>
                   <input id="quiz-edit-duration" className="ltr-input" dir="ltr" lang="en" type="number" min="1" max="300" value={quizEdit.durationMinutes} required onChange={(e) => setQuizEdit((c) => ({ ...c, durationMinutes: e.target.value }))} />
                 </div>
-                <button type="submit" className="button button-primary" disabled={pending}>حفظ</button>
-                <button type="button" className="button button-secondary" onClick={() => setQuizEdit(null)} disabled={pending}>إلغاء</button>
+                <button type="submit" className="button button-primary" disabled={pending}>Save</button>
+                <button type="button" className="button button-secondary" onClick={() => setQuizEdit(null)} disabled={pending}>Cancel</button>
               </div>
             </form>
           ) : null}
@@ -405,37 +405,37 @@ export default function QuizzesSection({ apiFetch }) {
             <div className="detail-card spaced">
               <div className="section-header">
                 <h3>
-                  أسئلة الاختبار
+                  Quiz Questions
                   {quizDetail ? <span dir="ltr" lang="en" className="inline-code"> ({quizDetail.title})</span> : null}
                 </h3>
                 <button type="button" className="button button-secondary button-small" onClick={() => loadQuizDetail(selectedQuizId).catch((err) => setDetailError(err.message))}>
-                  تحديث الآن
+                  Refresh Now
                 </button>
               </div>
               {detailError ? <p className="alert alert-error" role="alert">{detailError}</p> : null}
-              {detailLoading && !quizDetail ? <p className="status status-loading" role="status">جاري تحميل الاختبار...</p> : null}
+              {detailLoading && !quizDetail ? <p className="status status-loading" role="status">Loading quiz...</p> : null}
 
               {quizDetail ? (
                 <>
                   <p className="subtitle">
-                    المقرر: <span dir="ltr" lang="en">{quizDetail.courseCode}</span>
+                    Course: <span dir="ltr" lang="en">{quizDetail.courseCode}</span>
                     {' — '}
-                    المدة: <span dir="ltr" lang="en">{quizDetail.durationMinutes}</span> دقيقة
+                    Duration: <span dir="ltr" lang="en">{quizDetail.durationMinutes}</span> min
                     {' — '}
-                    عدد الأسئلة: <span dir="ltr" lang="en">{quizDetail.questions.length}</span>
+                    Questions: <span dir="ltr" lang="en">{quizDetail.questions.length}</span>
                   </p>
 
                   <CsvImportControl
                     apiFetch={apiFetch}
                     endpoint={`/quizzes/${selectedQuizId}/import-questions-csv`}
-                    title="استيراد أسئلة الاختبار (يستبدل الأسئلة الحالية)"
+                    title="Import quiz questions (replaces current questions)"
                     columns={QUESTION_COLUMNS}
                     onSuccess={async () => {
                       await Promise.all([loadQuizDetail(selectedQuizId), loadQuizzes()]);
                     }}
                   />
 
-                  {quizDetail.questions.length === 0 ? <p className="subtitle">لا توجد أسئلة بعد.</p> : (
+                  {quizDetail.questions.length === 0 ? <p className="subtitle">No questions yet.</p> : (
                     <div className="stack">
                       {quizDetail.questions.map((question, index) => (
                         <div key={question.id} className="question-card">
@@ -443,24 +443,24 @@ export default function QuizzesSection({ apiFetch }) {
                             <h4>
                               <span dir="ltr" lang="en">Q{index + 1}</span>
                               {' — '}
-                              {question.type === 'mcq' ? 'اختيار من متعدد' : 'صح / خطأ'}
+                              {question.type === 'mcq' ? 'MCQ' : 'True/False'}
                               {' — '}
-                              <span dir="ltr" lang="en">{question.points}</span> درجة
+                              <span dir="ltr" lang="en">{question.points}</span> pt
                             </h4>
                             <div className="row-actions">
-                              <button type="button" className="button button-secondary button-small" onClick={() => startEditQuestion(question)} disabled={pending}>تعديل</button>
-                              <button type="button" className="button button-danger button-small" onClick={() => handleDeleteQuestion(question.id)} disabled={pending}>حذف</button>
+                              <button type="button" className="button button-secondary button-small" onClick={() => startEditQuestion(question)} disabled={pending}>Edit</button>
+                              <button type="button" className="button button-danger button-small" onClick={() => handleDeleteQuestion(question.id)} disabled={pending}>Delete</button>
                             </div>
                           </div>
                           <p dir="ltr" lang="en" className="question-text">{question.text}</p>
                           {question.type === 'true_false' ? (
-                            <p className="subtitle">الإجابة الصحيحة: <span dir="ltr" lang="en" className="ltr">{question.correctBool ? 'True' : 'False'}</span></p>
+                            <p className="subtitle">Correct answer: <span dir="ltr" lang="en" className="ltr">{question.correctBool ? 'True' : 'False'}</span></p>
                           ) : (
                             <ul className="option-list">
                               {question.options.map((option) => (
                                 <li key={option.id} className={option.isCorrect ? 'option-correct' : undefined}>
                                   <span dir="ltr" lang="en">{option.text}</span>
-                                  {option.isCorrect ? <span className="badge badge-open">الإجابة الصحيحة</span> : null}
+                                  {option.isCorrect ? <span className="badge badge-open">Correct answer</span> : null}
                                 </li>
                               ))}
                             </ul>
@@ -471,10 +471,10 @@ export default function QuizzesSection({ apiFetch }) {
                   )}
 
                   <form className="inline-form spaced" onSubmit={handleSubmitQuestion}>
-                    <h3>{editingQuestionId ? 'تعديل السؤال' : 'إضافة سؤال'}</h3>
+                    <h3>{editingQuestionId ? 'Edit Question' : 'Add Question'}</h3>
                     <div className="inline-fields">
                       <div className="field">
-                        <label htmlFor="question-type">نوع السؤال</label>
+                        <label htmlFor="question-type">Question type</label>
                         <select id="question-type" value={questionForm.type} onChange={(e) => {
                           const type = e.target.value;
                           setQuestionForm((current) => ({
@@ -484,23 +484,23 @@ export default function QuizzesSection({ apiFetch }) {
                             options: type === 'mcq' ? (current.options.length >= 2 ? current.options : emptyMcqOptions()) : current.options
                           }));
                         }}>
-                          <option value="mcq">اختيار من متعدد (MCQ)</option>
-                          <option value="true_false">صح / خطأ (True/False)</option>
+                          <option value="mcq">Multiple Choice (MCQ)</option>
+                          <option value="true_false">True/False</option>
                         </select>
                       </div>
                       <div className="field">
-                        <label htmlFor="question-points">الدرجة</label>
+                        <label htmlFor="question-points">Points</label>
                         <input id="question-points" className="ltr-input" dir="ltr" lang="en" type="number" min="1" max="100" value={questionForm.points} required onChange={(e) => setQuestionForm((c) => ({ ...c, points: e.target.value }))} />
                       </div>
                     </div>
                     <div className="field">
-                      <label htmlFor="question-text">نص السؤال (بالإنجليزية)</label>
+                      <label htmlFor="question-text">Question text (English)</label>
                       <textarea id="question-text" className="ltr-input" dir="ltr" lang="en" value={questionForm.text} maxLength={1000} required rows={3} onChange={(e) => setQuestionForm((c) => ({ ...c, text: e.target.value }))} />
                     </div>
 
                     {questionForm.type === 'true_false' ? (
                       <div className="field">
-                        <label htmlFor="question-tf-answer">الإجابة الصحيحة</label>
+                        <label htmlFor="question-tf-answer">Correct answer</label>
                         <select id="question-tf-answer" className="ltr-input" dir="ltr" lang="en" value={questionForm.correctBool ? 'true' : 'false'} onChange={(e) => setQuestionForm((c) => ({ ...c, correctBool: e.target.value === 'true' }))}>
                           <option value="true">True</option>
                           <option value="false">False</option>
@@ -509,38 +509,38 @@ export default function QuizzesSection({ apiFetch }) {
                     ) : (
                       <div className="options-editor">
                         <div className="section-header">
-                          <h4>الخيارات (بالإنجليزية)</h4>
-                          <button type="button" className="button button-secondary button-small" onClick={addOption} disabled={pending || questionForm.options.length >= 6}>إضافة خيار</button>
+                          <h4>Options (English)</h4>
+                          <button type="button" className="button button-secondary button-small" onClick={addOption} disabled={pending || questionForm.options.length >= 6}>Add Option</button>
                         </div>
                         {questionForm.options.map((option, index) => (
                           <div key={index} className="option-row">
                             <label className="radio-label">
                               <input type="radio" name="correct-option" checked={option.isCorrect} onChange={() => setCorrectOption(index)} />
-                              <span>صحيح</span>
+                              <span>Correct</span>
                             </label>
                             <input
                               className="ltr-input option-input"
                               dir="ltr"
                               lang="en"
-                              aria-label={`الخيار ${index + 1}`}
+                              aria-label={`Option ${index + 1}`}
                               value={option.text}
                               maxLength={500}
                               required
                               onChange={(e) => updateQuestionOption(index, { text: e.target.value })}
                             />
-                            <button type="button" className="button button-danger button-small" onClick={() => removeOption(index)} disabled={pending || questionForm.options.length <= 2}>حذف</button>
+                            <button type="button" className="button button-danger button-small" onClick={() => removeOption(index)} disabled={pending || questionForm.options.length <= 2}>Delete</button>
                           </div>
                         ))}
-                        <p className="subtitle">اختر إجابة صحيحة واحدة. (2 إلى 6 خيارات)</p>
+                        <p className="subtitle">Select exactly one correct answer (2 to 6 options).</p>
                       </div>
                     )}
 
                     <div className="actions">
                       <button type="submit" className="button button-primary" disabled={pending}>
-                        {editingQuestionId ? 'حفظ تعديلات السؤال' : 'إضافة السؤال'}
+                        {editingQuestionId ? 'Save Question Changes' : 'Add Question'}
                       </button>
                       {editingQuestionId ? (
-                        <button type="button" className="button button-secondary" onClick={cancelEditQuestion} disabled={pending}>إلغاء التعديل</button>
+                        <button type="button" className="button button-secondary" onClick={cancelEditQuestion} disabled={pending}>Cancel Edit</button>
                       ) : null}
                     </div>
                   </form>

@@ -9,7 +9,7 @@ import { createApp } from '../src/server/app.js';
 import { createPasswordVerifier } from '../src/server/services/auth.js';
 
 const TEST_PASSWORD = 'management-test-password';
-const UNAUTHORIZED_ERROR = 'غير مصرّح بالوصول. يرجى تسجيل الدخول.';
+const UNAUTHORIZED_ERROR = 'Unauthorized. Please sign in.';
 
 function createTempDir(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'laa-management-'));
@@ -111,7 +111,7 @@ async function seedTwoCoursesAndGroups(ctx) {
   };
 }
 
-test('unauthenticated requests to all management endpoints return 401 Arabic JSON', async (t) => {
+test('unauthenticated requests to all management endpoints return 401 English JSON', async (t) => {
   const { baseUrl } = await startServer(t);
   const endpoints = [
     ['GET', '/courses'],
@@ -303,38 +303,38 @@ test('normal lifecycle: courses, groups, students, different groups per course, 
   assert.equal(finalStudents.json.students[0].enrollments[1].groupCode, 'B');
 });
 
-test('validation rejects bad fields, non-object bodies, and bad path IDs in Arabic', async (t) => {
+test('validation rejects bad fields, non-object bodies, and bad path IDs in English', async (t) => {
   const ctx = await startServer(t);
   const { baseUrl, cookie } = ctx;
   const { courseIds } = await seedTwoCoursesAndGroups(ctx);
   const csId = courseIds[0];
 
   const cases = [
-    ['POST', '/courses', { code: 'bad code', name: 'Course' }, 400, 'رمز غير صالح.'],
-    ['POST', '/courses', { code: 'A'.repeat(33), name: 'Course' }, 400, 'رمز غير صالح.'],
-    ['POST', '/courses', { code: 123, name: 'Course' }, 400, 'رمز غير صالح.'],
-    ['POST', '/courses', { code: 'NEW1', name: '   ' }, 400, 'الاسم مطلوب.'],
-    ['POST', '/courses', { code: 'NEW1', name: 'x'.repeat(121) }, 400, 'الاسم طويل جدًا.'],
-    ['POST', '/courses', [], 400, 'جسم الطلب يجب أن يكون كائنًا صالحًا.'],
-    ['POST', '/courses', null, 400, 'جسم الطلب ليس بصيغة JSON صالحة.'],
-    ['POST', '/courses', 'text', 400, 'جسم الطلب ليس بصيغة JSON صالحة.'],
-    ['POST', '/students', { studentId: '12A', name: 'S', email: 's@x.com' }, 400, 'رقم الطالب يجب أن يتكون من أرقام فقط.'],
-    ['POST', '/students', { studentId: '20240001', name: 'S', email: '' }, 400, 'البريد الإلكتروني مطلوب.'],
-    ['POST', '/students', { studentId: '20240001', name: 'S', email: 'not-an-email' }, 400, 'صيغة البريد الإلكتروني غير صحيحة.'],
-    ['POST', '/students', { studentId: '20240001', name: 'S', email: `a@${'b'.repeat(250)}.com` }, 400, 'صيغة البريد الإلكتروني غير صحيحة.'],
-    ['PUT', '/courses/abc', { code: 'CS9', name: 'X' }, 400, 'معرّف غير صالح.'],
-    ['PUT', '/courses/0', { code: 'CS9', name: 'X' }, 400, 'معرّف غير صالح.'],
-    ['PUT', '/groups/-1', { code: 'A', name: 'X' }, 400, 'معرّف غير صالح.'],
-    ['GET', '/courses/0/enrollments', undefined, 400, 'معرّف غير صالح.'],
-    ['POST', '/courses/999/groups', { code: 'C', name: 'Group C' }, 404, 'المقرر غير موجود.'],
-    ['PUT', '/courses/999', { code: 'CS9', name: 'X' }, 404, 'المقرر غير موجود.'],
-    ['PUT', '/groups/999', { code: 'A', name: 'X' }, 404, 'المجموعة غير موجودة.'],
-    ['PUT', '/students/99999999', { studentId: '99999999', name: 'X', email: 'x@x.com' }, 404, 'الطالب غير موجود.'],
-    ['GET', '/courses/999/enrollments', undefined, 404, 'المقرر غير موجود.'],
-    ['PUT', `/courses/${csId}/enrollments`, { studentId: '12A', groupId: 1 }, 400, 'رقم الطالب يجب أن يتكون من أرقام فقط.'],
-    ['PUT', `/courses/${csId}/enrollments`, { studentId: '20240001', groupId: 'abc' }, 400, 'معرّف غير صالح.'],
-    ['PUT', `/courses/${csId}/enrollments`, { studentId: '20240001', groupId: 0 }, 400, 'معرّف غير صالح.'],
-    ['PUT', `/courses/${csId}/enrollments`, { studentId: '99999999', groupId: 1 }, 404, 'الطالب غير موجود.']
+    ['POST', '/courses', { code: 'bad code', name: 'Course' }, 400, 'Invalid code.'],
+    ['POST', '/courses', { code: 'A'.repeat(33), name: 'Course' }, 400, 'Invalid code.'],
+    ['POST', '/courses', { code: 123, name: 'Course' }, 400, 'Invalid code.'],
+    ['POST', '/courses', { code: 'NEW1', name: '   ' }, 400, 'Name is required.'],
+    ['POST', '/courses', { code: 'NEW1', name: 'x'.repeat(121) }, 400, 'Name is too long.'],
+    ['POST', '/courses', [], 400, 'Request body must be a valid object.'],
+    ['POST', '/courses', null, 400, 'Request body is not valid JSON.'],
+    ['POST', '/courses', 'text', 400, 'Request body is not valid JSON.'],
+    ['POST', '/students', { studentId: '12A', name: 'S', email: 's@x.com' }, 400, 'Student ID must contain digits only.'],
+    ['POST', '/students', { studentId: '20240001', name: 'S', email: '' }, 400, 'Email is required.'],
+    ['POST', '/students', { studentId: '20240001', name: 'S', email: 'not-an-email' }, 400, 'Invalid email format.'],
+    ['POST', '/students', { studentId: '20240001', name: 'S', email: `a@${'b'.repeat(250)}.com` }, 400, 'Invalid email format.'],
+    ['PUT', '/courses/abc', { code: 'CS9', name: 'X' }, 400, 'Invalid ID.'],
+    ['PUT', '/courses/0', { code: 'CS9', name: 'X' }, 400, 'Invalid ID.'],
+    ['PUT', '/groups/-1', { code: 'A', name: 'X' }, 400, 'Invalid ID.'],
+    ['GET', '/courses/0/enrollments', undefined, 400, 'Invalid ID.'],
+    ['POST', '/courses/999/groups', { code: 'C', name: 'Group C' }, 404, 'Course not found.'],
+    ['PUT', '/courses/999', { code: 'CS9', name: 'X' }, 404, 'Course not found.'],
+    ['PUT', '/groups/999', { code: 'A', name: 'X' }, 404, 'Group not found.'],
+    ['PUT', '/students/99999999', { studentId: '99999999', name: 'X', email: 'x@x.com' }, 404, 'Student not found.'],
+    ['GET', '/courses/999/enrollments', undefined, 404, 'Course not found.'],
+    ['PUT', `/courses/${csId}/enrollments`, { studentId: '12A', groupId: 1 }, 400, 'Student ID must contain digits only.'],
+    ['PUT', `/courses/${csId}/enrollments`, { studentId: '20240001', groupId: 'abc' }, 400, 'Invalid ID.'],
+    ['PUT', `/courses/${csId}/enrollments`, { studentId: '20240001', groupId: 0 }, 400, 'Invalid ID.'],
+    ['PUT', `/courses/${csId}/enrollments`, { studentId: '99999999', groupId: 1 }, 404, 'Student not found.']
   ];
 
   for (const [method, apiPath, body, expectedStatus, expectedError] of cases) {
@@ -349,7 +349,7 @@ test('validation rejects bad fields, non-object bodies, and bad path IDs in Arab
     rawBody: '{invalid'
   });
   assert.equal(badJson.status, 400);
-  assert.deepEqual(badJson.json, { error: 'جسم الطلب ليس بصيغة JSON صالحة.' });
+  assert.deepEqual(badJson.json, { error: 'Request body is not valid JSON.' });
 
   assert.equal(ctx.db.prepare('SELECT COUNT(*) AS count FROM courses').get().count, 2);
   assert.equal(ctx.db.prepare('SELECT COUNT(*) AS count FROM groups').get().count, 4);
@@ -375,16 +375,16 @@ test('uniqueness conflicts and cross-course group rejection produce no writes', 
   }
 
   const cases = [
-    ['POST', '/courses', { code: ' CS101 ', name: 'Duplicate' }, 409, 'رمز المقرر مستخدم بالفعل.'],
-    ['PUT', `/courses/${csId}`, { code: 'MATH101', name: 'Duplicate' }, 409, 'رمز المقرر مستخدم بالفعل.'],
-    ['POST', `/courses/${csId}/groups`, { code: 'A', name: 'Other' }, 409, 'رمز المجموعة مستخدم بالفعل في هذا المقرر.'],
-    ['POST', `/courses/${csId}/groups`, { code: 'C', name: 'Group A' }, 409, 'اسم المجموعة مستخدم بالفعل في هذا المقرر.'],
-    ['PUT', `/groups/${csA}`, { code: 'B', name: 'Renamed' }, 409, 'رمز المجموعة مستخدم بالفعل في هذا المقرر.'],
-    ['PUT', `/groups/${csA}`, { code: 'A1', name: 'Group B' }, 409, 'اسم المجموعة مستخدم بالفعل في هذا المقرر.'],
-    ['POST', '/students', { studentId: '20240001', name: 'Other', email: 'other@example.edu' }, 409, 'رقم الطالب مسجل بالفعل.'],
-    ['POST', '/students', { studentId: '20240003', name: 'Other', email: 'sara@example.edu' }, 409, 'البريد الإلكتروني مسجل بالفعل.'],
-    ['PUT', '/students/20240001', { studentId: '20240002', name: 'Other', email: 'other@example.edu' }, 409, 'رقم الطالب مسجل بالفعل.'],
-    ['PUT', `/courses/${csId}/enrollments`, { studentId: '20240001', groupId: mathA }, 400, 'المجموعة لا تنتمي إلى هذا المقرر.']
+    ['POST', '/courses', { code: ' CS101 ', name: 'Duplicate' }, 409, 'Course code is already in use.'],
+    ['PUT', `/courses/${csId}`, { code: 'MATH101', name: 'Duplicate' }, 409, 'Course code is already in use.'],
+    ['POST', `/courses/${csId}/groups`, { code: 'A', name: 'Other' }, 409, 'Group code is already in use in this course.'],
+    ['POST', `/courses/${csId}/groups`, { code: 'C', name: 'Group A' }, 409, 'Group name is already in use in this course.'],
+    ['PUT', `/groups/${csA}`, { code: 'B', name: 'Renamed' }, 409, 'Group code is already in use in this course.'],
+    ['PUT', `/groups/${csA}`, { code: 'A1', name: 'Group B' }, 409, 'Group name is already in use in this course.'],
+    ['POST', '/students', { studentId: '20240001', name: 'Other', email: 'other@example.edu' }, 409, 'Student ID is already registered.'],
+    ['POST', '/students', { studentId: '20240003', name: 'Other', email: 'sara@example.edu' }, 409, 'Email is already registered.'],
+    ['PUT', '/students/20240001', { studentId: '20240002', name: 'Other', email: 'other@example.edu' }, 409, 'Student ID is already registered.'],
+    ['PUT', `/courses/${csId}/enrollments`, { studentId: '20240001', groupId: mathA }, 400, 'Group does not belong to this course.']
   ];
 
   for (const [method, apiPath, body, expectedStatus, expectedError] of cases) {
@@ -531,7 +531,7 @@ test('student ID edit cascades across all courses; duplicate target ID rolls bac
     body: { studentId: '20240002', name: 'طالب أول (معدّل)', email: 'changed@example.edu' }
   });
   assert.equal(duplicateRename.status, 409);
-  assert.deepEqual(duplicateRename.json, { error: 'رقم الطالب مسجل بالفعل.' });
+  assert.deepEqual(duplicateRename.json, { error: 'Student ID is already registered.' });
 
   assert.deepEqual(
     db

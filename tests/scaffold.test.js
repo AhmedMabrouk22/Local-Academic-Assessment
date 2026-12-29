@@ -204,7 +204,7 @@ test('app serves health JSON, static assets, SPA HTML, and 404/400 JSON errors',
   const missingApiRes = await fetch(`${baseUrl}/api/unknown`);
   assert.equal(missingApiRes.status, 404);
   assert.match(missingApiRes.headers.get('content-type') ?? '', /application\/json/);
-  assert.deepEqual(await missingApiRes.json(), { error: 'المسار المطلوب غير موجود.' });
+  assert.deepEqual(await missingApiRes.json(), { error: 'Requested route not found.' });
 
   const badJsonRes = await fetch(`${baseUrl}/api/unknown`, {
     method: 'POST',
@@ -213,7 +213,7 @@ test('app serves health JSON, static assets, SPA HTML, and 404/400 JSON errors',
   });
   assert.equal(badJsonRes.status, 400);
   assert.match(badJsonRes.headers.get('content-type') ?? '', /application\/json/);
-  assert.deepEqual(await badJsonRes.json(), { error: 'جسم الطلب ليس بصيغة JSON صالحة.' });
+  assert.deepEqual(await badJsonRes.json(), { error: 'Request body is not valid JSON.' });
 
   const assetRes = await fetch(`${baseUrl}/assets/app.js`);
   assert.equal(assetRes.status, 200);
@@ -266,7 +266,7 @@ test('app returns 503 JSON on DB error and 404 JSON when client build is missing
   assert.equal(missingBuildRes.status, 404);
   assert.match(missingBuildRes.headers.get('content-type') ?? '', /application\/json/);
   assert.deepEqual(await missingBuildRes.json(), {
-    error: 'ملفات الواجهة غير موجودة. يرجى تشغيل npm run build.'
+    error: 'UI build files are missing. Run npm run build.'
   });
 
   db.close();
@@ -275,7 +275,7 @@ test('app returns 503 JSON on DB error and 404 JSON when client build is missing
   assert.deepEqual(await unhealthyRes.json(), { status: 'error', db: 'error' });
 });
 
-test('app error handler returns Arabic JSON for 500, hidden non-5xx, and exposed non-5xx errors', async (t) => {
+test('app error handler returns English JSON for 500, hidden non-5xx, and exposed non-5xx errors', async (t) => {
   const tempDir = createTempDir(t);
   const db = initDb(path.join(tempDir, 'errors.db'));
   t.after(() => db.close());
@@ -284,16 +284,16 @@ test('app error handler returns Arabic JSON for 500, hidden non-5xx, and exposed
 
   const cases = [
     {
-      name: 'generic error without status returns 500 Arabic JSON and logs without password',
+      name: 'generic error without status returns 500 English JSON and logs without password',
       makeError() {
         return new Error('kaboom internal detail');
       },
       expectedStatus: 500,
-      expectedBody: { error: 'حدث خطأ داخلي في الخادم.' },
+      expectedBody: { error: 'An internal server error occurred.' },
       expectLogged: true
     },
     {
-      name: 'non-5xx with expose === false returns generic Arabic message',
+      name: 'non-5xx with expose === false returns generic English message',
       makeError() {
         const err = new Error('hidden internal detail');
         err.status = 403;
@@ -301,18 +301,18 @@ test('app error handler returns Arabic JSON for 500, hidden non-5xx, and exposed
         return err;
       },
       expectedStatus: 403,
-      expectedBody: { error: 'تعذّر تنفيذ الطلب.' },
+      expectedBody: { error: 'Could not process the request.' },
       expectLogged: false
     },
     {
       name: 'non-5xx without expose === false surfaces err.message',
       makeError() {
-        const err = new Error('رسالة خطأ ظاهرة');
+        const err = new Error('Visible error message');
         err.status = 422;
         return err;
       },
       expectedStatus: 422,
-      expectedBody: { error: 'رسالة خطأ ظاهرة' },
+      expectedBody: { error: 'Visible error message' },
       expectLogged: false
     }
   ];
@@ -356,8 +356,8 @@ test('app error handler returns Arabic JSON for 500, hidden non-5xx, and exposed
   }
 });
 
-test('client HTML shell declares Arabic language and RTL direction', () => {
+test('client HTML shell declares English language and LTR direction', () => {
   const html = fs.readFileSync(path.resolve('src/client/index.html'), 'utf8');
-  assert.match(html, /<html[^>]*\blang="ar"[^>]*>/);
-  assert.match(html, /<html[^>]*\bdir="rtl"[^>]*>/);
+  assert.match(html, /<html[^>]*\blang="en"[^>]*>/);
+  assert.match(html, /<html[^>]*\bdir="ltr"[^>]*>/);
 });

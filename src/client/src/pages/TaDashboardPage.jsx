@@ -23,11 +23,11 @@ export default function TaDashboardPage({ navigate }) {
       });
       if (response.status === 401) {
         navigate('/ta/login', { replace: true });
-        throw new Error('انتهت الجلسة. يرجى تسجيل الدخول.');
+        throw new Error('Session expired. Please sign in.');
       }
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        const err = new Error(data?.error || 'تعذّر تنفيذ الطلب. حاول مرة أخرى.');
+        const err = new Error(data?.error || 'Could not process the request. Try again.');
         if (Array.isArray(data?.details)) {
           err.details = data.details;
         }
@@ -52,12 +52,12 @@ export default function TaDashboardPage({ navigate }) {
           setStatus('authenticated');
           return;
         }
-        setErrorMessage('تعذّر التحقق من الجلسة. حاول مرة أخرى.');
+        setErrorMessage('Could not verify the session. Try again.');
         setStatus('error');
       })
       .catch(() => {
         if (!active) return;
-        setErrorMessage('تعذّر الاتصال بالخادم. حاول مرة أخرى.');
+        setErrorMessage('Could not connect to the server. Try again.');
         setStatus('error');
       });
 
@@ -85,7 +85,7 @@ export default function TaDashboardPage({ navigate }) {
       }
       navigate('/ta/login', { replace: true });
     } catch {
-      setLogoutError('تعذّر تسجيل الخروج. حاول مرة أخرى.');
+      setLogoutError('Could not log out. Try again.');
     } finally {
       setLoggingOut(false);
     }
@@ -94,10 +94,10 @@ export default function TaDashboardPage({ navigate }) {
   return (
     <main className="shell shell-wide">
       <section className="card" aria-labelledby="ta-title">
-        <h1 id="ta-title">صفحة المدرس</h1>
+        <h1 id="ta-title">TA Dashboard</h1>
         {status === 'loading' ? (
           <p className="status status-loading" role="status">
-            جاري التحقق من الجلسة...
+            Checking session...
           </p>
         ) : null}
         {status === 'error' ? (
@@ -107,7 +107,7 @@ export default function TaDashboardPage({ navigate }) {
             </p>
             <div className="actions">
               <button type="button" className="button button-primary" onClick={handleRetry}>
-                إعادة المحاولة
+                Retry
               </button>
             </div>
           </>
@@ -115,14 +115,14 @@ export default function TaDashboardPage({ navigate }) {
         {status === 'authenticated' ? (
           <>
             <div className="section-header">
-              <p className="status status-ok">تم تسجيل الدخول بنجاح</p>
+              <p className="status status-ok">Signed in successfully</p>
               <button
                 type="button"
                 className="button button-danger"
                 onClick={handleLogout}
                 disabled={loggingOut}
               >
-                {loggingOut ? 'جاري تسجيل الخروج...' : 'تسجيل الخروج'}
+                {loggingOut ? 'Logging out...' : 'Log Out'}
               </button>
             </div>
             {logoutError ? (
@@ -133,14 +133,14 @@ export default function TaDashboardPage({ navigate }) {
             <div className="spaced">
               <HealthStatus />
             </div>
-            <nav className="tabs" aria-label="أقسام الإدارة">
+            <nav className="tabs" aria-label="Management sections">
               <button
                 type="button"
                 className={tab === 'courses' ? 'tab tab-active' : 'tab'}
                 aria-current={tab === 'courses' ? 'page' : undefined}
                 onClick={() => setTab('courses')}
               >
-                المقررات والمجموعات
+                Courses & Groups
               </button>
               <button
                 type="button"
@@ -148,7 +148,7 @@ export default function TaDashboardPage({ navigate }) {
                 aria-current={tab === 'students' ? 'page' : undefined}
                 onClick={() => setTab('students')}
               >
-                الطلاب
+                Students
               </button>
               <button
                 type="button"
@@ -156,7 +156,7 @@ export default function TaDashboardPage({ navigate }) {
                 aria-current={tab === 'enrollments' ? 'page' : undefined}
                 onClick={() => setTab('enrollments')}
               >
-                تسجيل الطلاب في المجموعات
+                Student Group Enrollments
               </button>
               <button
                 type="button"
@@ -164,7 +164,7 @@ export default function TaDashboardPage({ navigate }) {
                 aria-current={tab === 'attendance' ? 'page' : undefined}
                 onClick={() => setTab('attendance')}
               >
-                الحضور
+                Attendance
               </button>
               <button
                 type="button"
@@ -172,7 +172,7 @@ export default function TaDashboardPage({ navigate }) {
                 aria-current={tab === 'quizzes' ? 'page' : undefined}
                 onClick={() => setTab('quizzes')}
               >
-                الاختبارات
+                Quizzes
               </button>
               <button
                 type="button"
@@ -180,7 +180,7 @@ export default function TaDashboardPage({ navigate }) {
                 aria-current={tab === 'quiz-sessions' ? 'page' : undefined}
                 onClick={() => setTab('quiz-sessions')}
               >
-                جلسات الاختبار
+                Quiz Sessions
               </button>
             </nav>
             <div className="spaced">

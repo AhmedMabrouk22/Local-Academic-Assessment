@@ -60,7 +60,7 @@ export function parseCsv(text) {
   }
 
   if (inQuotes) {
-    throw new CsvError('ملف CSV غير صالح: علامات الاقتباس غير مغلقة.');
+    throw new CsvError('Invalid CSV file: unclosed quote.');
   }
 
   if (field !== '' || row.length > 0) {
@@ -94,17 +94,17 @@ export function validateHeaders(actualHeaders, expectedHeaders) {
 export function parseCsvRecords(csvText, expectedHeaders) {
   const rows = parseCsv(csvText);
   if (rows.length === 0) {
-    throw new CsvError('ملف CSV فارغ.');
+    throw new CsvError('CSV file is empty.');
   }
 
   const header = rows[0];
   if (!validateHeaders(header, expectedHeaders)) {
-    throw new CsvError(`عناوين CSV غير صحيحة. العناوين المطلوبة: ${expectedHeaders.join(',')}`);
+    throw new CsvError(`Invalid CSV headers. Required headers: ${expectedHeaders.join(',')}`);
   }
 
   const dataRows = rows.slice(1);
   if (dataRows.length === 0) {
-    throw new CsvError('ملف CSV لا يحتوي على صفوف بيانات.');
+    throw new CsvError('CSV file has no data rows.');
   }
 
   return dataRows.map((cells, index) => {
