@@ -2,7 +2,7 @@
 
 A lightweight LAN-only web app for a single TA to run code-based attendance and auto-graded MCQ / true-false quizzes for ~30 lab PCs. The app runs on the TA's Linux laptop with Node.js and SQLite; no internet connection is needed at runtime.
 
-The interface is English LTR (`lang="en"`, `dir="ltr"`) throughout, including user-facing API errors. Students land on a home hub at `/` with Attendance and Quiz cards; the quiz runs one question at a time with a question navigator. The TA dashboard is reached directly at `/ta/login` (or `/ta`, which redirects there).
+Students land on a home hub at `/` with Attendance and Quiz cards; the quiz runs one question at a time with a question navigator. The TA dashboard is reached directly at `/ta/login` (or `/ta`, which redirects there).
 
 ## Prerequisites
 
