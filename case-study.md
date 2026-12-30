@@ -1,7 +1,7 @@
 # Case Study: Local Academic Assessment
 
 ## Outcome
-Delivered a lightweight LAN-hosted web app (Stories 01-08, Done) for a single TA to run lab attendance and auto-graded quizzes for college courses with per-course groups (M1-M8, and M9 as delivered in Stories 01-08 per D-09: Arabic RTL UI with English/LTR assessment content). It runs on a Linux/Node.js laptop, serves a local React UI over LAN, stores data in local SQLite, and supports code-based attendance/quiz flows with one-per-student and one-per-device limits, randomized quiz order, and numeric score only.
+Delivered a lightweight LAN-hosted web app (Stories 01-08, Done) for a single TA to run lab attendance and auto-graded quizzes for college courses with per-course groups (M1-M8, and M9 as delivered in Stories 01-08. It runs on a Linux/Node.js laptop, serves a local React UI over LAN, stores data in local SQLite, and supports code-based attendance/quiz flows with one-per-student and one-per-device limits, randomized quiz order, and numeric score only.
 
 **Measured / evidence (completed plans):**
 - G1 (concurrent LAN reliability): Automated local 30-client concurrency test passed with zero errors/timeouts (Story 08 evidence: 30 attendance check-ins + 30 quiz join+submits; 58 tests passing total). Real 30-lab-PC LAN dry run: **Not measured yet**.
